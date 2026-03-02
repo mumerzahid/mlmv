@@ -80,9 +80,6 @@ package-lock.json
 /macos
 /windows
 
-# ---- FVM Version Cache ----
-.fvm/
-
 # ---- Screenshots / Misc ----
 /screenshots
 

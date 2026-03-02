@@ -95,7 +95,7 @@ class GraphQlClient {
   }
 
   void evict<TData>(TData data) {
-    _client.cache.store.delete(_client.cache.identify(data)!);
+                                    _client.cache.store.delete(_client.cache.identify(data)!);
   }
 
   // void writeQuery<TData, TVars>(
