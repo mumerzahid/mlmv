@@ -1,0 +1,58 @@
+# Admin-only queries for KPI dashboard
+# These require admin role to access system-wide statistics
+
+# KPI 1: Count of new chats created in a date range (channel.created events)
+query AdminNewChatsInRange($startDate: timestamptz!, $endDate: timestamptz!) {
+  chat_message_events_aggregate(
+    where: {
+      event_type: {_eq: "channel.created"}
+      created_at: {_gte: $startDate, _lt: $endDate}
+    }
+  ) {
+    aggregate {
+      count
+    }
+  }
+}
+
+# KPI 2: Count of existing chats that received messages in a date range (distinct channels with message.new events)
+query AdminModifiedChatsInRange($startDate: timestamptz!, $endDate: timestamptz!) {
+  chat_message_events_aggregate(
+    where: {
+      event_type: {_eq: "message.new"}
+      created_at: {_gte: $startDate, _lt: $endDate}
+    }
+  ) {
+    aggregate {
+      count(distinct: true, columns: channel_id)
+    }
+  }
+}
+
+# KPI 3: Count of distinct users who started a new chat in a date range (distinct users in channel.created events)
+query AdminNewChatUsersInRange($startDate: timestamptz!, $endDate: timestamptz!) {
+  chat_message_events_aggregate(
+    where: {
+      event_type: {_eq: "channel.created"}
+      created_at: {_gte: $startDate, _lt: $endDate}
+    }
+  ) {
+    aggregate {
+      count(distinct: true, columns: user_id)
+    }
+  }
+}
+
+# KPI 4: Count of distinct users who sent messages in existing chats in a date range (distinct users in message.new events)
+query AdminContinuingUsersInRange($startDate: timestamptz!, $endDate: timestamptz!) {
+  chat_message_events_aggregate(
+    where: {
+      event_type: {_eq: "message.new"}
+      created_at: {_gte: $startDate, _lt: $endDate}
+    }
+  ) {
+    aggregate {
+      count(distinct: true, columns: user_id)
+    }
+  }
+}

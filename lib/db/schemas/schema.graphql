@@ -1,0 +1,3113 @@
+schema {
+  query: query_root
+  mutation: mutation_root
+  subscription: subscription_root
+}
+
+"""whether this query should be cached (Hasura Cloud only)"""
+directive @cached(
+  """measured in seconds"""
+  ttl: Int! = 60
+
+  """refresh the cache entry"""
+  refresh: Boolean! = false
+) on QUERY
+
+"""
+Boolean expression to compare columns of type "Boolean". All fields are combined with logical 'AND'.
+"""
+input Boolean_comparison_exp {
+  _eq: Boolean
+  _gt: Boolean
+  _gte: Boolean
+  _in: [Boolean!]
+  _is_null: Boolean
+  _lt: Boolean
+  _lte: Boolean
+  _neq: Boolean
+  _nin: [Boolean!]
+}
+
+"""
+Boolean expression to compare columns of type "Int". All fields are combined with logical 'AND'.
+"""
+input Int_comparison_exp {
+  _eq: Int
+  _gt: Int
+  _gte: Int
+  _in: [Int!]
+  _is_null: Boolean
+  _lt: Int
+  _lte: Int
+  _neq: Int
+  _nin: [Int!]
+}
+
+"""
+Boolean expression to compare columns of type "String". All fields are combined with logical 'AND'.
+"""
+input String_comparison_exp {
+  _eq: String
+  _gt: String
+  _gte: String
+
+  """does the column match the given case-insensitive pattern"""
+  _ilike: String
+  _in: [String!]
+
+  """
+  does the column match the given POSIX regular expression, case insensitive
+  """
+  _iregex: String
+  _is_null: Boolean
+
+  """does the column match the given pattern"""
+  _like: String
+  _lt: String
+  _lte: String
+  _neq: String
+
+  """does the column NOT match the given case-insensitive pattern"""
+  _nilike: String
+  _nin: [String!]
+
+  """
+  does the column NOT match the given POSIX regular expression, case insensitive
+  """
+  _niregex: String
+
+  """does the column NOT match the given pattern"""
+  _nlike: String
+
+  """
+  does the column NOT match the given POSIX regular expression, case sensitive
+  """
+  _nregex: String
+
+  """does the column NOT match the given SQL regular expression"""
+  _nsimilar: String
+
+  """
+  does the column match the given POSIX regular expression, case sensitive
+  """
+  _regex: String
+
+  """does the column match the given SQL regular expression"""
+  _similar: String
+}
+
+"""
+columns and relationships of "chat_message_events"
+"""
+type chat_message_events {
+  channel_id: String!
+  created_at: timestamptz!
+  event_type: String!
+  id: Int!
+  message_id: String
+  raw_event(
+    """JSON select path"""
+    path: String
+  ): jsonb
+  user_id: uuid!
+}
+
+"""
+aggregated selection of "chat_message_events"
+"""
+type chat_message_events_aggregate {
+  aggregate: chat_message_events_aggregate_fields
+  nodes: [chat_message_events!]!
+}
+
+"""
+aggregate fields of "chat_message_events"
+"""
+type chat_message_events_aggregate_fields {
+  avg: chat_message_events_avg_fields
+  count(columns: [chat_message_events_select_column!], distinct: Boolean): Int!
+  max: chat_message_events_max_fields
+  min: chat_message_events_min_fields
+  stddev: chat_message_events_stddev_fields
+  stddev_pop: chat_message_events_stddev_pop_fields
+  stddev_samp: chat_message_events_stddev_samp_fields
+  sum: chat_message_events_sum_fields
+  var_pop: chat_message_events_var_pop_fields
+  var_samp: chat_message_events_var_samp_fields
+  variance: chat_message_events_variance_fields
+}
+
+"""append existing jsonb value of filtered columns with new jsonb value"""
+input chat_message_events_append_input {
+  raw_event: jsonb
+}
+
+"""aggregate avg on columns"""
+type chat_message_events_avg_fields {
+  id: Float
+}
+
+"""
+Boolean expression to filter rows from the table "chat_message_events". All fields are combined with a logical 'AND'.
+"""
+input chat_message_events_bool_exp {
+  _and: [chat_message_events_bool_exp!]
+  _not: chat_message_events_bool_exp
+  _or: [chat_message_events_bool_exp!]
+  channel_id: String_comparison_exp
+  created_at: timestamptz_comparison_exp
+  event_type: String_comparison_exp
+  id: Int_comparison_exp
+  message_id: String_comparison_exp
+  raw_event: jsonb_comparison_exp
+  user_id: uuid_comparison_exp
+}
+
+"""
+unique or primary key constraints on table "chat_message_events"
+"""
+enum chat_message_events_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  chat_message_events_pkey
+}
+
+"""
+delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+"""
+input chat_message_events_delete_at_path_input {
+  raw_event: [String!]
+}
+
+"""
+delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+"""
+input chat_message_events_delete_elem_input {
+  raw_event: Int
+}
+
+"""
+delete key/value pair or string element. key/value pairs are matched based on their key value
+"""
+input chat_message_events_delete_key_input {
+  raw_event: String
+}
+
+"""
+input type for incrementing numeric columns in table "chat_message_events"
+"""
+input chat_message_events_inc_input {
+  id: Int
+}
+
+"""
+input type for inserting data into table "chat_message_events"
+"""
+input chat_message_events_insert_input {
+  channel_id: String
+  created_at: timestamptz
+  event_type: String
+  id: Int
+  message_id: String
+  raw_event: jsonb
+  user_id: uuid
+}
+
+"""aggregate max on columns"""
+type chat_message_events_max_fields {
+  channel_id: String
+  created_at: timestamptz
+  event_type: String
+  id: Int
+  message_id: String
+  user_id: uuid
+}
+
+"""aggregate min on columns"""
+type chat_message_events_min_fields {
+  channel_id: String
+  created_at: timestamptz
+  event_type: String
+  id: Int
+  message_id: String
+  user_id: uuid
+}
+
+"""
+response of any mutation on the table "chat_message_events"
+"""
+type chat_message_events_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [chat_message_events!]!
+}
+
+"""
+on_conflict condition type for table "chat_message_events"
+"""
+input chat_message_events_on_conflict {
+  constraint: chat_message_events_constraint!
+  update_columns: [chat_message_events_update_column!]! = []
+  where: chat_message_events_bool_exp
+}
+
+"""Ordering options when selecting data from "chat_message_events"."""
+input chat_message_events_order_by {
+  channel_id: order_by
+  created_at: order_by
+  event_type: order_by
+  id: order_by
+  message_id: order_by
+  raw_event: order_by
+  user_id: order_by
+}
+
+"""primary key columns input for table: chat_message_events"""
+input chat_message_events_pk_columns_input {
+  id: Int!
+}
+
+"""prepend existing jsonb value of filtered columns with new jsonb value"""
+input chat_message_events_prepend_input {
+  raw_event: jsonb
+}
+
+"""
+select columns of table "chat_message_events"
+"""
+enum chat_message_events_select_column {
+  """column name"""
+  channel_id
+
+  """column name"""
+  created_at
+
+  """column name"""
+  event_type
+
+  """column name"""
+  id
+
+  """column name"""
+  message_id
+
+  """column name"""
+  raw_event
+
+  """column name"""
+  user_id
+}
+
+"""
+input type for updating data in table "chat_message_events"
+"""
+input chat_message_events_set_input {
+  channel_id: String
+  created_at: timestamptz
+  event_type: String
+  id: Int
+  message_id: String
+  raw_event: jsonb
+  user_id: uuid
+}
+
+"""aggregate stddev on columns"""
+type chat_message_events_stddev_fields {
+  id: Float
+}
+
+"""aggregate stddev_pop on columns"""
+type chat_message_events_stddev_pop_fields {
+  id: Float
+}
+
+"""aggregate stddev_samp on columns"""
+type chat_message_events_stddev_samp_fields {
+  id: Float
+}
+
+"""
+Streaming cursor of the table "chat_message_events"
+"""
+input chat_message_events_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: chat_message_events_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input chat_message_events_stream_cursor_value_input {
+  channel_id: String
+  created_at: timestamptz
+  event_type: String
+  id: Int
+  message_id: String
+  raw_event: jsonb
+  user_id: uuid
+}
+
+"""aggregate sum on columns"""
+type chat_message_events_sum_fields {
+  id: Int
+}
+
+"""
+update columns of table "chat_message_events"
+"""
+enum chat_message_events_update_column {
+  """column name"""
+  channel_id
+
+  """column name"""
+  created_at
+
+  """column name"""
+  event_type
+
+  """column name"""
+  id
+
+  """column name"""
+  message_id
+
+  """column name"""
+  raw_event
+
+  """column name"""
+  user_id
+}
+
+input chat_message_events_updates {
+  """append existing jsonb value of filtered columns with new jsonb value"""
+  _append: chat_message_events_append_input
+
+  """
+  delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+  """
+  _delete_at_path: chat_message_events_delete_at_path_input
+
+  """
+  delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+  """
+  _delete_elem: chat_message_events_delete_elem_input
+
+  """
+  delete key/value pair or string element. key/value pairs are matched based on their key value
+  """
+  _delete_key: chat_message_events_delete_key_input
+
+  """increments the numeric columns with given value of the filtered values"""
+  _inc: chat_message_events_inc_input
+
+  """prepend existing jsonb value of filtered columns with new jsonb value"""
+  _prepend: chat_message_events_prepend_input
+
+  """sets the columns of the filtered rows to the given values"""
+  _set: chat_message_events_set_input
+
+  """filter the rows which have to be updated"""
+  where: chat_message_events_bool_exp!
+}
+
+"""aggregate var_pop on columns"""
+type chat_message_events_var_pop_fields {
+  id: Float
+}
+
+"""aggregate var_samp on columns"""
+type chat_message_events_var_samp_fields {
+  id: Float
+}
+
+"""aggregate variance on columns"""
+type chat_message_events_variance_fields {
+  id: Float
+}
+
+"""ordering argument of a cursor"""
+enum cursor_ordering {
+  """ascending ordering of the cursor"""
+  ASC
+
+  """descending ordering of the cursor"""
+  DESC
+}
+
+scalar jsonb
+
+input jsonb_cast_exp {
+  String: String_comparison_exp
+}
+
+"""
+Boolean expression to compare columns of type "jsonb". All fields are combined with logical 'AND'.
+"""
+input jsonb_comparison_exp {
+  _cast: jsonb_cast_exp
+
+  """is the column contained in the given json value"""
+  _contained_in: jsonb
+
+  """does the column contain the given json value at the top level"""
+  _contains: jsonb
+  _eq: jsonb
+  _gt: jsonb
+  _gte: jsonb
+
+  """does the string exist as a top-level key in the column"""
+  _has_key: String
+
+  """do all of these strings exist as top-level keys in the column"""
+  _has_keys_all: [String!]
+
+  """do any of these strings exist as top-level keys in the column"""
+  _has_keys_any: [String!]
+  _in: [jsonb!]
+  _is_null: Boolean
+  _lt: jsonb
+  _lte: jsonb
+  _neq: jsonb
+  _nin: [jsonb!]
+}
+
+"""mutation root"""
+type mutation_root {
+  """
+  delete data from the table: "chat_message_events"
+  """
+  delete_chat_message_events(
+    """filter the rows which have to be deleted"""
+    where: chat_message_events_bool_exp!
+  ): chat_message_events_mutation_response
+
+  """
+  delete single row from the table: "chat_message_events"
+  """
+  delete_chat_message_events_by_pk(id: Int!): chat_message_events
+
+  """
+  delete data from the table: "supporter_chats"
+  """
+  delete_supporter_chats(
+    """filter the rows which have to be deleted"""
+    where: supporter_chats_bool_exp!
+  ): supporter_chats_mutation_response
+
+  """
+  delete single row from the table: "supporter_chats"
+  """
+  delete_supporter_chats_by_pk(id: Int!): supporter_chats
+
+  """
+  delete data from the table: "users"
+  """
+  delete_users(
+    """filter the rows which have to be deleted"""
+    where: users_bool_exp!
+  ): users_mutation_response
+
+  """
+  delete data from the table: "users_blocks"
+  """
+  delete_users_blocks(
+    """filter the rows which have to be deleted"""
+    where: users_blocks_bool_exp!
+  ): users_blocks_mutation_response
+
+  """
+  delete single row from the table: "users_blocks"
+  """
+  delete_users_blocks_by_pk(blocked_user_id: uuid!, user_id: uuid!): users_blocks
+
+  """
+  delete single row from the table: "users"
+  """
+  delete_users_by_pk(id: uuid!): users
+
+  """
+  delete data from the table: "users_keys"
+  """
+  delete_users_keys(
+    """filter the rows which have to be deleted"""
+    where: users_keys_bool_exp!
+  ): users_keys_mutation_response
+
+  """
+  delete single row from the table: "users_keys"
+  """
+  delete_users_keys_by_pk(pkey: String!): users_keys
+
+  """
+  delete data from the table: "users_tags"
+  """
+  delete_users_tags(
+    """filter the rows which have to be deleted"""
+    where: users_tags_bool_exp!
+  ): users_tags_mutation_response
+
+  """
+  delete single row from the table: "users_tags"
+  """
+  delete_users_tags_by_pk(id: Int!): users_tags
+
+  """
+  insert data into the table: "chat_message_events"
+  """
+  insert_chat_message_events(
+    """the rows to be inserted"""
+    objects: [chat_message_events_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: chat_message_events_on_conflict
+  ): chat_message_events_mutation_response
+
+  """
+  insert a single row into the table: "chat_message_events"
+  """
+  insert_chat_message_events_one(
+    """the row to be inserted"""
+    object: chat_message_events_insert_input!
+
+    """upsert condition"""
+    on_conflict: chat_message_events_on_conflict
+  ): chat_message_events
+
+  """
+  insert data into the table: "supporter_chats"
+  """
+  insert_supporter_chats(
+    """the rows to be inserted"""
+    objects: [supporter_chats_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: supporter_chats_on_conflict
+  ): supporter_chats_mutation_response
+
+  """
+  insert a single row into the table: "supporter_chats"
+  """
+  insert_supporter_chats_one(
+    """the row to be inserted"""
+    object: supporter_chats_insert_input!
+
+    """upsert condition"""
+    on_conflict: supporter_chats_on_conflict
+  ): supporter_chats
+
+  """
+  insert data into the table: "users"
+  """
+  insert_users(
+    """the rows to be inserted"""
+    objects: [users_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: users_on_conflict
+  ): users_mutation_response
+
+  """
+  insert data into the table: "users_blocks"
+  """
+  insert_users_blocks(
+    """the rows to be inserted"""
+    objects: [users_blocks_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: users_blocks_on_conflict
+  ): users_blocks_mutation_response
+
+  """
+  insert a single row into the table: "users_blocks"
+  """
+  insert_users_blocks_one(
+    """the row to be inserted"""
+    object: users_blocks_insert_input!
+
+    """upsert condition"""
+    on_conflict: users_blocks_on_conflict
+  ): users_blocks
+
+  """
+  insert data into the table: "users_keys"
+  """
+  insert_users_keys(
+    """the rows to be inserted"""
+    objects: [users_keys_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: users_keys_on_conflict
+  ): users_keys_mutation_response
+
+  """
+  insert a single row into the table: "users_keys"
+  """
+  insert_users_keys_one(
+    """the row to be inserted"""
+    object: users_keys_insert_input!
+
+    """upsert condition"""
+    on_conflict: users_keys_on_conflict
+  ): users_keys
+
+  """
+  insert a single row into the table: "users"
+  """
+  insert_users_one(
+    """the row to be inserted"""
+    object: users_insert_input!
+
+    """upsert condition"""
+    on_conflict: users_on_conflict
+  ): users
+
+  """
+  insert data into the table: "users_tags"
+  """
+  insert_users_tags(
+    """the rows to be inserted"""
+    objects: [users_tags_insert_input!]!
+
+    """upsert condition"""
+    on_conflict: users_tags_on_conflict
+  ): users_tags_mutation_response
+
+  """
+  insert a single row into the table: "users_tags"
+  """
+  insert_users_tags_one(
+    """the row to be inserted"""
+    object: users_tags_insert_input!
+
+    """upsert condition"""
+    on_conflict: users_tags_on_conflict
+  ): users_tags
+
+  """
+  update data of the table: "chat_message_events"
+  """
+  update_chat_message_events(
+    """append existing jsonb value of filtered columns with new jsonb value"""
+    _append: chat_message_events_append_input
+
+    """
+    delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+    """
+    _delete_at_path: chat_message_events_delete_at_path_input
+
+    """
+    delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+    """
+    _delete_elem: chat_message_events_delete_elem_input
+
+    """
+    delete key/value pair or string element. key/value pairs are matched based on their key value
+    """
+    _delete_key: chat_message_events_delete_key_input
+
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: chat_message_events_inc_input
+
+    """prepend existing jsonb value of filtered columns with new jsonb value"""
+    _prepend: chat_message_events_prepend_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: chat_message_events_set_input
+
+    """filter the rows which have to be updated"""
+    where: chat_message_events_bool_exp!
+  ): chat_message_events_mutation_response
+
+  """
+  update single row of the table: "chat_message_events"
+  """
+  update_chat_message_events_by_pk(
+    """append existing jsonb value of filtered columns with new jsonb value"""
+    _append: chat_message_events_append_input
+
+    """
+    delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+    """
+    _delete_at_path: chat_message_events_delete_at_path_input
+
+    """
+    delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+    """
+    _delete_elem: chat_message_events_delete_elem_input
+
+    """
+    delete key/value pair or string element. key/value pairs are matched based on their key value
+    """
+    _delete_key: chat_message_events_delete_key_input
+
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: chat_message_events_inc_input
+
+    """prepend existing jsonb value of filtered columns with new jsonb value"""
+    _prepend: chat_message_events_prepend_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: chat_message_events_set_input
+    pk_columns: chat_message_events_pk_columns_input!
+  ): chat_message_events
+
+  """
+  update multiples rows of table: "chat_message_events"
+  """
+  update_chat_message_events_many(
+    """updates to execute, in order"""
+    updates: [chat_message_events_updates!]!
+  ): [chat_message_events_mutation_response]
+
+  """
+  update data of the table: "supporter_chats"
+  """
+  update_supporter_chats(
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: supporter_chats_inc_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: supporter_chats_set_input
+
+    """filter the rows which have to be updated"""
+    where: supporter_chats_bool_exp!
+  ): supporter_chats_mutation_response
+
+  """
+  update single row of the table: "supporter_chats"
+  """
+  update_supporter_chats_by_pk(
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: supporter_chats_inc_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: supporter_chats_set_input
+    pk_columns: supporter_chats_pk_columns_input!
+  ): supporter_chats
+
+  """
+  update multiples rows of table: "supporter_chats"
+  """
+  update_supporter_chats_many(
+    """updates to execute, in order"""
+    updates: [supporter_chats_updates!]!
+  ): [supporter_chats_mutation_response]
+
+  """
+  update data of the table: "users"
+  """
+  update_users(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_set_input
+
+    """filter the rows which have to be updated"""
+    where: users_bool_exp!
+  ): users_mutation_response
+
+  """
+  update data of the table: "users_blocks"
+  """
+  update_users_blocks(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_blocks_set_input
+
+    """filter the rows which have to be updated"""
+    where: users_blocks_bool_exp!
+  ): users_blocks_mutation_response
+
+  """
+  update single row of the table: "users_blocks"
+  """
+  update_users_blocks_by_pk(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_blocks_set_input
+    pk_columns: users_blocks_pk_columns_input!
+  ): users_blocks
+
+  """
+  update multiples rows of table: "users_blocks"
+  """
+  update_users_blocks_many(
+    """updates to execute, in order"""
+    updates: [users_blocks_updates!]!
+  ): [users_blocks_mutation_response]
+
+  """
+  update single row of the table: "users"
+  """
+  update_users_by_pk(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_set_input
+    pk_columns: users_pk_columns_input!
+  ): users
+
+  """
+  update data of the table: "users_keys"
+  """
+  update_users_keys(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_keys_set_input
+
+    """filter the rows which have to be updated"""
+    where: users_keys_bool_exp!
+  ): users_keys_mutation_response
+
+  """
+  update single row of the table: "users_keys"
+  """
+  update_users_keys_by_pk(
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_keys_set_input
+    pk_columns: users_keys_pk_columns_input!
+  ): users_keys
+
+  """
+  update multiples rows of table: "users_keys"
+  """
+  update_users_keys_many(
+    """updates to execute, in order"""
+    updates: [users_keys_updates!]!
+  ): [users_keys_mutation_response]
+
+  """
+  update multiples rows of table: "users"
+  """
+  update_users_many(
+    """updates to execute, in order"""
+    updates: [users_updates!]!
+  ): [users_mutation_response]
+
+  """
+  update data of the table: "users_tags"
+  """
+  update_users_tags(
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: users_tags_inc_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_tags_set_input
+
+    """filter the rows which have to be updated"""
+    where: users_tags_bool_exp!
+  ): users_tags_mutation_response
+
+  """
+  update single row of the table: "users_tags"
+  """
+  update_users_tags_by_pk(
+    """increments the numeric columns with given value of the filtered values"""
+    _inc: users_tags_inc_input
+
+    """sets the columns of the filtered rows to the given values"""
+    _set: users_tags_set_input
+    pk_columns: users_tags_pk_columns_input!
+  ): users_tags
+
+  """
+  update multiples rows of table: "users_tags"
+  """
+  update_users_tags_many(
+    """updates to execute, in order"""
+    updates: [users_tags_updates!]!
+  ): [users_tags_mutation_response]
+}
+
+"""column ordering options"""
+enum order_by {
+  """in ascending order, nulls last"""
+  asc
+
+  """in ascending order, nulls first"""
+  asc_nulls_first
+
+  """in ascending order, nulls last"""
+  asc_nulls_last
+
+  """in descending order, nulls first"""
+  desc
+
+  """in descending order, nulls first"""
+  desc_nulls_first
+
+  """in descending order, nulls last"""
+  desc_nulls_last
+}
+
+type query_root {
+  """
+  fetch data from the table: "chat_message_events"
+  """
+  chat_message_events(
+    """distinct select on columns"""
+    distinct_on: [chat_message_events_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [chat_message_events_order_by!]
+
+    """filter the rows returned"""
+    where: chat_message_events_bool_exp
+  ): [chat_message_events!]!
+
+  """
+  fetch aggregated fields from the table: "chat_message_events"
+  """
+  chat_message_events_aggregate(
+    """distinct select on columns"""
+    distinct_on: [chat_message_events_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [chat_message_events_order_by!]
+
+    """filter the rows returned"""
+    where: chat_message_events_bool_exp
+  ): chat_message_events_aggregate!
+
+  """
+  fetch data from the table: "chat_message_events" using primary key columns
+  """
+  chat_message_events_by_pk(id: Int!): chat_message_events
+
+  """An array relationship"""
+  supporter_chats(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): [supporter_chats!]!
+
+  """An aggregate relationship"""
+  supporter_chats_aggregate(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): supporter_chats_aggregate!
+
+  """fetch data from the table: "supporter_chats" using primary key columns"""
+  supporter_chats_by_pk(id: Int!): supporter_chats
+
+  """
+  fetch data from the table: "users"
+  """
+  users(
+    """distinct select on columns"""
+    distinct_on: [users_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_order_by!]
+
+    """filter the rows returned"""
+    where: users_bool_exp
+  ): [users!]!
+
+  """
+  fetch aggregated fields from the table: "users"
+  """
+  users_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_order_by!]
+
+    """filter the rows returned"""
+    where: users_bool_exp
+  ): users_aggregate!
+
+  """
+  fetch data from the table: "users_blocks"
+  """
+  users_blocks(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): [users_blocks!]!
+
+  """
+  fetch aggregated fields from the table: "users_blocks"
+  """
+  users_blocks_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): users_blocks_aggregate!
+
+  """fetch data from the table: "users_blocks" using primary key columns"""
+  users_blocks_by_pk(blocked_user_id: uuid!, user_id: uuid!): users_blocks
+
+  """fetch data from the table: "users" using primary key columns"""
+  users_by_pk(id: uuid!): users
+
+  """
+  fetch data from the table: "users_keys"
+  """
+  users_keys(
+    """distinct select on columns"""
+    distinct_on: [users_keys_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_keys_order_by!]
+
+    """filter the rows returned"""
+    where: users_keys_bool_exp
+  ): [users_keys!]!
+
+  """
+  fetch aggregated fields from the table: "users_keys"
+  """
+  users_keys_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_keys_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_keys_order_by!]
+
+    """filter the rows returned"""
+    where: users_keys_bool_exp
+  ): users_keys_aggregate!
+
+  """fetch data from the table: "users_keys" using primary key columns"""
+  users_keys_by_pk(pkey: String!): users_keys
+
+  """
+  fetch data from the table: "users_tags"
+  """
+  users_tags(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): [users_tags!]!
+
+  """
+  fetch aggregated fields from the table: "users_tags"
+  """
+  users_tags_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): users_tags_aggregate!
+
+  """fetch data from the table: "users_tags" using primary key columns"""
+  users_tags_by_pk(id: Int!): users_tags
+}
+
+type subscription_root {
+  """
+  fetch data from the table: "chat_message_events"
+  """
+  chat_message_events(
+    """distinct select on columns"""
+    distinct_on: [chat_message_events_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [chat_message_events_order_by!]
+
+    """filter the rows returned"""
+    where: chat_message_events_bool_exp
+  ): [chat_message_events!]!
+
+  """
+  fetch aggregated fields from the table: "chat_message_events"
+  """
+  chat_message_events_aggregate(
+    """distinct select on columns"""
+    distinct_on: [chat_message_events_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [chat_message_events_order_by!]
+
+    """filter the rows returned"""
+    where: chat_message_events_bool_exp
+  ): chat_message_events_aggregate!
+
+  """
+  fetch data from the table: "chat_message_events" using primary key columns
+  """
+  chat_message_events_by_pk(id: Int!): chat_message_events
+
+  """
+  fetch data from the table in a streaming manner: "chat_message_events"
+  """
+  chat_message_events_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [chat_message_events_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: chat_message_events_bool_exp
+  ): [chat_message_events!]!
+
+  """An array relationship"""
+  supporter_chats(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): [supporter_chats!]!
+
+  """An aggregate relationship"""
+  supporter_chats_aggregate(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): supporter_chats_aggregate!
+
+  """fetch data from the table: "supporter_chats" using primary key columns"""
+  supporter_chats_by_pk(id: Int!): supporter_chats
+
+  """
+  fetch data from the table in a streaming manner: "supporter_chats"
+  """
+  supporter_chats_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [supporter_chats_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): [supporter_chats!]!
+
+  """
+  fetch data from the table: "users"
+  """
+  users(
+    """distinct select on columns"""
+    distinct_on: [users_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_order_by!]
+
+    """filter the rows returned"""
+    where: users_bool_exp
+  ): [users!]!
+
+  """
+  fetch aggregated fields from the table: "users"
+  """
+  users_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_order_by!]
+
+    """filter the rows returned"""
+    where: users_bool_exp
+  ): users_aggregate!
+
+  """
+  fetch data from the table: "users_blocks"
+  """
+  users_blocks(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): [users_blocks!]!
+
+  """
+  fetch aggregated fields from the table: "users_blocks"
+  """
+  users_blocks_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): users_blocks_aggregate!
+
+  """fetch data from the table: "users_blocks" using primary key columns"""
+  users_blocks_by_pk(blocked_user_id: uuid!, user_id: uuid!): users_blocks
+
+  """
+  fetch data from the table in a streaming manner: "users_blocks"
+  """
+  users_blocks_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [users_blocks_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): [users_blocks!]!
+
+  """fetch data from the table: "users" using primary key columns"""
+  users_by_pk(id: uuid!): users
+
+  """
+  fetch data from the table: "users_keys"
+  """
+  users_keys(
+    """distinct select on columns"""
+    distinct_on: [users_keys_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_keys_order_by!]
+
+    """filter the rows returned"""
+    where: users_keys_bool_exp
+  ): [users_keys!]!
+
+  """
+  fetch aggregated fields from the table: "users_keys"
+  """
+  users_keys_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_keys_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_keys_order_by!]
+
+    """filter the rows returned"""
+    where: users_keys_bool_exp
+  ): users_keys_aggregate!
+
+  """fetch data from the table: "users_keys" using primary key columns"""
+  users_keys_by_pk(pkey: String!): users_keys
+
+  """
+  fetch data from the table in a streaming manner: "users_keys"
+  """
+  users_keys_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [users_keys_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: users_keys_bool_exp
+  ): [users_keys!]!
+
+  """
+  fetch data from the table in a streaming manner: "users"
+  """
+  users_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [users_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: users_bool_exp
+  ): [users!]!
+
+  """
+  fetch data from the table: "users_tags"
+  """
+  users_tags(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): [users_tags!]!
+
+  """
+  fetch aggregated fields from the table: "users_tags"
+  """
+  users_tags_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): users_tags_aggregate!
+
+  """fetch data from the table: "users_tags" using primary key columns"""
+  users_tags_by_pk(id: Int!): users_tags
+
+  """
+  fetch data from the table in a streaming manner: "users_tags"
+  """
+  users_tags_stream(
+    """maximum number of rows returned in a single batch"""
+    batch_size: Int!
+
+    """cursor to stream the results returned by the query"""
+    cursor: [users_tags_stream_cursor_input]!
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): [users_tags!]!
+}
+
+"""
+columns and relationships of "supporter_chats"
+"""
+type supporter_chats {
+  id: Int!
+
+  """An object relationship"""
+  supporter: users!
+  supporter_id: uuid!
+
+  """An object relationship"""
+  user: users!
+  user_id: uuid!
+}
+
+"""
+aggregated selection of "supporter_chats"
+"""
+type supporter_chats_aggregate {
+  aggregate: supporter_chats_aggregate_fields
+  nodes: [supporter_chats!]!
+}
+
+input supporter_chats_aggregate_bool_exp {
+  count: supporter_chats_aggregate_bool_exp_count
+}
+
+input supporter_chats_aggregate_bool_exp_count {
+  arguments: [supporter_chats_select_column!]
+  distinct: Boolean
+  filter: supporter_chats_bool_exp
+  predicate: Int_comparison_exp!
+}
+
+"""
+aggregate fields of "supporter_chats"
+"""
+type supporter_chats_aggregate_fields {
+  avg: supporter_chats_avg_fields
+  count(columns: [supporter_chats_select_column!], distinct: Boolean): Int!
+  max: supporter_chats_max_fields
+  min: supporter_chats_min_fields
+  stddev: supporter_chats_stddev_fields
+  stddev_pop: supporter_chats_stddev_pop_fields
+  stddev_samp: supporter_chats_stddev_samp_fields
+  sum: supporter_chats_sum_fields
+  var_pop: supporter_chats_var_pop_fields
+  var_samp: supporter_chats_var_samp_fields
+  variance: supporter_chats_variance_fields
+}
+
+"""
+order by aggregate values of table "supporter_chats"
+"""
+input supporter_chats_aggregate_order_by {
+  avg: supporter_chats_avg_order_by
+  count: order_by
+  max: supporter_chats_max_order_by
+  min: supporter_chats_min_order_by
+  stddev: supporter_chats_stddev_order_by
+  stddev_pop: supporter_chats_stddev_pop_order_by
+  stddev_samp: supporter_chats_stddev_samp_order_by
+  sum: supporter_chats_sum_order_by
+  var_pop: supporter_chats_var_pop_order_by
+  var_samp: supporter_chats_var_samp_order_by
+  variance: supporter_chats_variance_order_by
+}
+
+"""
+input type for inserting array relation for remote table "supporter_chats"
+"""
+input supporter_chats_arr_rel_insert_input {
+  data: [supporter_chats_insert_input!]!
+
+  """upsert condition"""
+  on_conflict: supporter_chats_on_conflict
+}
+
+"""aggregate avg on columns"""
+type supporter_chats_avg_fields {
+  id: Float
+}
+
+"""
+order by avg() on columns of table "supporter_chats"
+"""
+input supporter_chats_avg_order_by {
+  id: order_by
+}
+
+"""
+Boolean expression to filter rows from the table "supporter_chats". All fields are combined with a logical 'AND'.
+"""
+input supporter_chats_bool_exp {
+  _and: [supporter_chats_bool_exp!]
+  _not: supporter_chats_bool_exp
+  _or: [supporter_chats_bool_exp!]
+  id: Int_comparison_exp
+  supporter: users_bool_exp
+  supporter_id: uuid_comparison_exp
+  user: users_bool_exp
+  user_id: uuid_comparison_exp
+}
+
+"""
+unique or primary key constraints on table "supporter_chats"
+"""
+enum supporter_chats_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  supporter_chats_pkey
+
+  """
+  unique or primary key constraint on columns "user_id", "supporter_id"
+  """
+  supporter_chats_user_id_supporter_id_key
+}
+
+"""
+input type for incrementing numeric columns in table "supporter_chats"
+"""
+input supporter_chats_inc_input {
+  id: Int
+}
+
+"""
+input type for inserting data into table "supporter_chats"
+"""
+input supporter_chats_insert_input {
+  id: Int
+  supporter: users_obj_rel_insert_input
+  supporter_id: uuid
+  user: users_obj_rel_insert_input
+  user_id: uuid
+}
+
+"""aggregate max on columns"""
+type supporter_chats_max_fields {
+  id: Int
+  supporter_id: uuid
+  user_id: uuid
+}
+
+"""
+order by max() on columns of table "supporter_chats"
+"""
+input supporter_chats_max_order_by {
+  id: order_by
+  supporter_id: order_by
+  user_id: order_by
+}
+
+"""aggregate min on columns"""
+type supporter_chats_min_fields {
+  id: Int
+  supporter_id: uuid
+  user_id: uuid
+}
+
+"""
+order by min() on columns of table "supporter_chats"
+"""
+input supporter_chats_min_order_by {
+  id: order_by
+  supporter_id: order_by
+  user_id: order_by
+}
+
+"""
+response of any mutation on the table "supporter_chats"
+"""
+type supporter_chats_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [supporter_chats!]!
+}
+
+"""
+on_conflict condition type for table "supporter_chats"
+"""
+input supporter_chats_on_conflict {
+  constraint: supporter_chats_constraint!
+  update_columns: [supporter_chats_update_column!]! = []
+  where: supporter_chats_bool_exp
+}
+
+"""Ordering options when selecting data from "supporter_chats"."""
+input supporter_chats_order_by {
+  id: order_by
+  supporter: users_order_by
+  supporter_id: order_by
+  user: users_order_by
+  user_id: order_by
+}
+
+"""primary key columns input for table: supporter_chats"""
+input supporter_chats_pk_columns_input {
+  id: Int!
+}
+
+"""
+select columns of table "supporter_chats"
+"""
+enum supporter_chats_select_column {
+  """column name"""
+  id
+
+  """column name"""
+  supporter_id
+
+  """column name"""
+  user_id
+}
+
+"""
+input type for updating data in table "supporter_chats"
+"""
+input supporter_chats_set_input {
+  id: Int
+  supporter_id: uuid
+  user_id: uuid
+}
+
+"""aggregate stddev on columns"""
+type supporter_chats_stddev_fields {
+  id: Float
+}
+
+"""
+order by stddev() on columns of table "supporter_chats"
+"""
+input supporter_chats_stddev_order_by {
+  id: order_by
+}
+
+"""aggregate stddev_pop on columns"""
+type supporter_chats_stddev_pop_fields {
+  id: Float
+}
+
+"""
+order by stddev_pop() on columns of table "supporter_chats"
+"""
+input supporter_chats_stddev_pop_order_by {
+  id: order_by
+}
+
+"""aggregate stddev_samp on columns"""
+type supporter_chats_stddev_samp_fields {
+  id: Float
+}
+
+"""
+order by stddev_samp() on columns of table "supporter_chats"
+"""
+input supporter_chats_stddev_samp_order_by {
+  id: order_by
+}
+
+"""
+Streaming cursor of the table "supporter_chats"
+"""
+input supporter_chats_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: supporter_chats_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input supporter_chats_stream_cursor_value_input {
+  id: Int
+  supporter_id: uuid
+  user_id: uuid
+}
+
+"""aggregate sum on columns"""
+type supporter_chats_sum_fields {
+  id: Int
+}
+
+"""
+order by sum() on columns of table "supporter_chats"
+"""
+input supporter_chats_sum_order_by {
+  id: order_by
+}
+
+"""
+update columns of table "supporter_chats"
+"""
+enum supporter_chats_update_column {
+  """column name"""
+  id
+
+  """column name"""
+  supporter_id
+
+  """column name"""
+  user_id
+}
+
+input supporter_chats_updates {
+  """increments the numeric columns with given value of the filtered values"""
+  _inc: supporter_chats_inc_input
+
+  """sets the columns of the filtered rows to the given values"""
+  _set: supporter_chats_set_input
+
+  """filter the rows which have to be updated"""
+  where: supporter_chats_bool_exp!
+}
+
+"""aggregate var_pop on columns"""
+type supporter_chats_var_pop_fields {
+  id: Float
+}
+
+"""
+order by var_pop() on columns of table "supporter_chats"
+"""
+input supporter_chats_var_pop_order_by {
+  id: order_by
+}
+
+"""aggregate var_samp on columns"""
+type supporter_chats_var_samp_fields {
+  id: Float
+}
+
+"""
+order by var_samp() on columns of table "supporter_chats"
+"""
+input supporter_chats_var_samp_order_by {
+  id: order_by
+}
+
+"""aggregate variance on columns"""
+type supporter_chats_variance_fields {
+  id: Float
+}
+
+"""
+order by variance() on columns of table "supporter_chats"
+"""
+input supporter_chats_variance_order_by {
+  id: order_by
+}
+
+scalar timestamptz
+
+"""
+Boolean expression to compare columns of type "timestamptz". All fields are combined with logical 'AND'.
+"""
+input timestamptz_comparison_exp {
+  _eq: timestamptz
+  _gt: timestamptz
+  _gte: timestamptz
+  _in: [timestamptz!]
+  _is_null: Boolean
+  _lt: timestamptz
+  _lte: timestamptz
+  _neq: timestamptz
+  _nin: [timestamptz!]
+}
+
+"""
+columns and relationships of "users"
+"""
+type users {
+  bio: String
+
+  """An array relationship"""
+  blocked_by(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): [users_blocks!]!
+
+  """An aggregate relationship"""
+  blocked_by_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): users_blocks_aggregate!
+
+  """An array relationship"""
+  blocks(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): [users_blocks!]!
+
+  """An aggregate relationship"""
+  blocks_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_blocks_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_blocks_order_by!]
+
+    """filter the rows returned"""
+    where: users_blocks_bool_exp
+  ): users_blocks_aggregate!
+  id: uuid!
+  is_admin: Boolean!
+  is_mod: Boolean!
+  is_qualified: Boolean!
+  is_supporter: Boolean!
+
+  """An object relationship"""
+  key: users_keys
+  locode: String
+  name: String
+
+  """An array relationship"""
+  supporter_chats(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): [supporter_chats!]!
+
+  """An aggregate relationship"""
+  supporter_chats_aggregate(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): supporter_chats_aggregate!
+
+  """An array relationship"""
+  tags(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): [users_tags!]!
+
+  """An aggregate relationship"""
+  tags_aggregate(
+    """distinct select on columns"""
+    distinct_on: [users_tags_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [users_tags_order_by!]
+
+    """filter the rows returned"""
+    where: users_tags_bool_exp
+  ): users_tags_aggregate!
+
+  """An array relationship"""
+  user_chats(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): [supporter_chats!]!
+
+  """An aggregate relationship"""
+  user_chats_aggregate(
+    """distinct select on columns"""
+    distinct_on: [supporter_chats_select_column!]
+
+    """limit the number of rows returned"""
+    limit: Int
+
+    """skip the first n rows. Use only with order_by"""
+    offset: Int
+
+    """sort the rows by one or more columns"""
+    order_by: [supporter_chats_order_by!]
+
+    """filter the rows returned"""
+    where: supporter_chats_bool_exp
+  ): supporter_chats_aggregate!
+}
+
+"""
+aggregated selection of "users"
+"""
+type users_aggregate {
+  aggregate: users_aggregate_fields
+  nodes: [users!]!
+}
+
+"""
+aggregate fields of "users"
+"""
+type users_aggregate_fields {
+  count(columns: [users_select_column!], distinct: Boolean): Int!
+  max: users_max_fields
+  min: users_min_fields
+}
+
+"""
+columns and relationships of "users_blocks"
+"""
+type users_blocks {
+  blocked_user_id: uuid!
+  user_id: uuid!
+}
+
+"""
+aggregated selection of "users_blocks"
+"""
+type users_blocks_aggregate {
+  aggregate: users_blocks_aggregate_fields
+  nodes: [users_blocks!]!
+}
+
+input users_blocks_aggregate_bool_exp {
+  count: users_blocks_aggregate_bool_exp_count
+}
+
+input users_blocks_aggregate_bool_exp_count {
+  arguments: [users_blocks_select_column!]
+  distinct: Boolean
+  filter: users_blocks_bool_exp
+  predicate: Int_comparison_exp!
+}
+
+"""
+aggregate fields of "users_blocks"
+"""
+type users_blocks_aggregate_fields {
+  count(columns: [users_blocks_select_column!], distinct: Boolean): Int!
+  max: users_blocks_max_fields
+  min: users_blocks_min_fields
+}
+
+"""
+order by aggregate values of table "users_blocks"
+"""
+input users_blocks_aggregate_order_by {
+  count: order_by
+  max: users_blocks_max_order_by
+  min: users_blocks_min_order_by
+}
+
+"""
+input type for inserting array relation for remote table "users_blocks"
+"""
+input users_blocks_arr_rel_insert_input {
+  data: [users_blocks_insert_input!]!
+
+  """upsert condition"""
+  on_conflict: users_blocks_on_conflict
+}
+
+"""
+Boolean expression to filter rows from the table "users_blocks". All fields are combined with a logical 'AND'.
+"""
+input users_blocks_bool_exp {
+  _and: [users_blocks_bool_exp!]
+  _not: users_blocks_bool_exp
+  _or: [users_blocks_bool_exp!]
+  blocked_user_id: uuid_comparison_exp
+  user_id: uuid_comparison_exp
+}
+
+"""
+unique or primary key constraints on table "users_blocks"
+"""
+enum users_blocks_constraint {
+  """
+  unique or primary key constraint on columns "user_id", "blocked_user_id"
+  """
+  users_blocks_pkey
+}
+
+"""
+input type for inserting data into table "users_blocks"
+"""
+input users_blocks_insert_input {
+  blocked_user_id: uuid
+  user_id: uuid
+}
+
+"""aggregate max on columns"""
+type users_blocks_max_fields {
+  blocked_user_id: uuid
+  user_id: uuid
+}
+
+"""
+order by max() on columns of table "users_blocks"
+"""
+input users_blocks_max_order_by {
+  blocked_user_id: order_by
+  user_id: order_by
+}
+
+"""aggregate min on columns"""
+type users_blocks_min_fields {
+  blocked_user_id: uuid
+  user_id: uuid
+}
+
+"""
+order by min() on columns of table "users_blocks"
+"""
+input users_blocks_min_order_by {
+  blocked_user_id: order_by
+  user_id: order_by
+}
+
+"""
+response of any mutation on the table "users_blocks"
+"""
+type users_blocks_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [users_blocks!]!
+}
+
+"""
+on_conflict condition type for table "users_blocks"
+"""
+input users_blocks_on_conflict {
+  constraint: users_blocks_constraint!
+  update_columns: [users_blocks_update_column!]! = []
+  where: users_blocks_bool_exp
+}
+
+"""Ordering options when selecting data from "users_blocks"."""
+input users_blocks_order_by {
+  blocked_user_id: order_by
+  user_id: order_by
+}
+
+"""primary key columns input for table: users_blocks"""
+input users_blocks_pk_columns_input {
+  blocked_user_id: uuid!
+  user_id: uuid!
+}
+
+"""
+select columns of table "users_blocks"
+"""
+enum users_blocks_select_column {
+  """column name"""
+  blocked_user_id
+
+  """column name"""
+  user_id
+}
+
+"""
+input type for updating data in table "users_blocks"
+"""
+input users_blocks_set_input {
+  blocked_user_id: uuid
+  user_id: uuid
+}
+
+"""
+Streaming cursor of the table "users_blocks"
+"""
+input users_blocks_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: users_blocks_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input users_blocks_stream_cursor_value_input {
+  blocked_user_id: uuid
+  user_id: uuid
+}
+
+"""
+update columns of table "users_blocks"
+"""
+enum users_blocks_update_column {
+  """column name"""
+  blocked_user_id
+
+  """column name"""
+  user_id
+}
+
+input users_blocks_updates {
+  """sets the columns of the filtered rows to the given values"""
+  _set: users_blocks_set_input
+
+  """filter the rows which have to be updated"""
+  where: users_blocks_bool_exp!
+}
+
+"""
+Boolean expression to filter rows from the table "users". All fields are combined with a logical 'AND'.
+"""
+input users_bool_exp {
+  _and: [users_bool_exp!]
+  _not: users_bool_exp
+  _or: [users_bool_exp!]
+  bio: String_comparison_exp
+  blocked_by: users_blocks_bool_exp
+  blocked_by_aggregate: users_blocks_aggregate_bool_exp
+  blocks: users_blocks_bool_exp
+  blocks_aggregate: users_blocks_aggregate_bool_exp
+  id: uuid_comparison_exp
+  is_admin: Boolean_comparison_exp
+  is_mod: Boolean_comparison_exp
+  is_qualified: Boolean_comparison_exp
+  is_supporter: Boolean_comparison_exp
+  key: users_keys_bool_exp
+  locode: String_comparison_exp
+  name: String_comparison_exp
+  supporter_chats: supporter_chats_bool_exp
+  supporter_chats_aggregate: supporter_chats_aggregate_bool_exp
+  tags: users_tags_bool_exp
+  tags_aggregate: users_tags_aggregate_bool_exp
+  user_chats: supporter_chats_bool_exp
+  user_chats_aggregate: supporter_chats_aggregate_bool_exp
+}
+
+"""
+unique or primary key constraints on table "users"
+"""
+enum users_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  supporters_pkey
+
+  """
+  unique or primary key constraint on columns "id"
+  """
+  users_id_key
+}
+
+"""
+input type for inserting data into table "users"
+"""
+input users_insert_input {
+  bio: String
+  blocked_by: users_blocks_arr_rel_insert_input
+  blocks: users_blocks_arr_rel_insert_input
+  id: uuid
+  is_admin: Boolean
+  is_mod: Boolean
+  is_qualified: Boolean
+  is_supporter: Boolean
+  key: users_keys_obj_rel_insert_input
+  locode: String
+  name: String
+  supporter_chats: supporter_chats_arr_rel_insert_input
+  tags: users_tags_arr_rel_insert_input
+  user_chats: supporter_chats_arr_rel_insert_input
+}
+
+"""
+columns and relationships of "users_keys"
+"""
+type users_keys {
+  key: String!
+  pkey: String!
+
+  """An object relationship"""
+  user: users!
+  user_id: uuid!
+}
+
+"""
+aggregated selection of "users_keys"
+"""
+type users_keys_aggregate {
+  aggregate: users_keys_aggregate_fields
+  nodes: [users_keys!]!
+}
+
+"""
+aggregate fields of "users_keys"
+"""
+type users_keys_aggregate_fields {
+  count(columns: [users_keys_select_column!], distinct: Boolean): Int!
+  max: users_keys_max_fields
+  min: users_keys_min_fields
+}
+
+"""
+Boolean expression to filter rows from the table "users_keys". All fields are combined with a logical 'AND'.
+"""
+input users_keys_bool_exp {
+  _and: [users_keys_bool_exp!]
+  _not: users_keys_bool_exp
+  _or: [users_keys_bool_exp!]
+  key: String_comparison_exp
+  pkey: String_comparison_exp
+  user: users_bool_exp
+  user_id: uuid_comparison_exp
+}
+
+"""
+unique or primary key constraints on table "users_keys"
+"""
+enum users_keys_constraint {
+  """
+  unique or primary key constraint on columns "key"
+  """
+  users_keys_key_key
+
+  """
+  unique or primary key constraint on columns "pkey"
+  """
+  users_keys_pkey
+
+  """
+  unique or primary key constraint on columns "user_id"
+  """
+  users_keys_user_id_key
+}
+
+"""
+input type for inserting data into table "users_keys"
+"""
+input users_keys_insert_input {
+  key: String
+  pkey: String
+  user: users_obj_rel_insert_input
+  user_id: uuid
+}
+
+"""aggregate max on columns"""
+type users_keys_max_fields {
+  key: String
+  pkey: String
+  user_id: uuid
+}
+
+"""aggregate min on columns"""
+type users_keys_min_fields {
+  key: String
+  pkey: String
+  user_id: uuid
+}
+
+"""
+response of any mutation on the table "users_keys"
+"""
+type users_keys_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [users_keys!]!
+}
+
+"""
+input type for inserting object relation for remote table "users_keys"
+"""
+input users_keys_obj_rel_insert_input {
+  data: users_keys_insert_input!
+
+  """upsert condition"""
+  on_conflict: users_keys_on_conflict
+}
+
+"""
+on_conflict condition type for table "users_keys"
+"""
+input users_keys_on_conflict {
+  constraint: users_keys_constraint!
+  update_columns: [users_keys_update_column!]! = []
+  where: users_keys_bool_exp
+}
+
+"""Ordering options when selecting data from "users_keys"."""
+input users_keys_order_by {
+  key: order_by
+  pkey: order_by
+  user: users_order_by
+  user_id: order_by
+}
+
+"""primary key columns input for table: users_keys"""
+input users_keys_pk_columns_input {
+  pkey: String!
+}
+
+"""
+select columns of table "users_keys"
+"""
+enum users_keys_select_column {
+  """column name"""
+  key
+
+  """column name"""
+  pkey
+
+  """column name"""
+  user_id
+}
+
+"""
+input type for updating data in table "users_keys"
+"""
+input users_keys_set_input {
+  key: String
+  pkey: String
+  user_id: uuid
+}
+
+"""
+Streaming cursor of the table "users_keys"
+"""
+input users_keys_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: users_keys_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input users_keys_stream_cursor_value_input {
+  key: String
+  pkey: String
+  user_id: uuid
+}
+
+"""
+update columns of table "users_keys"
+"""
+enum users_keys_update_column {
+  """column name"""
+  key
+
+  """column name"""
+  pkey
+
+  """column name"""
+  user_id
+}
+
+input users_keys_updates {
+  """sets the columns of the filtered rows to the given values"""
+  _set: users_keys_set_input
+
+  """filter the rows which have to be updated"""
+  where: users_keys_bool_exp!
+}
+
+"""aggregate max on columns"""
+type users_max_fields {
+  bio: String
+  id: uuid
+  locode: String
+  name: String
+}
+
+"""aggregate min on columns"""
+type users_min_fields {
+  bio: String
+  id: uuid
+  locode: String
+  name: String
+}
+
+"""
+response of any mutation on the table "users"
+"""
+type users_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [users!]!
+}
+
+"""
+input type for inserting object relation for remote table "users"
+"""
+input users_obj_rel_insert_input {
+  data: users_insert_input!
+
+  """upsert condition"""
+  on_conflict: users_on_conflict
+}
+
+"""
+on_conflict condition type for table "users"
+"""
+input users_on_conflict {
+  constraint: users_constraint!
+  update_columns: [users_update_column!]! = []
+  where: users_bool_exp
+}
+
+"""Ordering options when selecting data from "users"."""
+input users_order_by {
+  bio: order_by
+  blocked_by_aggregate: users_blocks_aggregate_order_by
+  blocks_aggregate: users_blocks_aggregate_order_by
+  id: order_by
+  is_admin: order_by
+  is_mod: order_by
+  is_qualified: order_by
+  is_supporter: order_by
+  key: users_keys_order_by
+  locode: order_by
+  name: order_by
+  supporter_chats_aggregate: supporter_chats_aggregate_order_by
+  tags_aggregate: users_tags_aggregate_order_by
+  user_chats_aggregate: supporter_chats_aggregate_order_by
+}
+
+"""primary key columns input for table: users"""
+input users_pk_columns_input {
+  id: uuid!
+}
+
+"""
+select columns of table "users"
+"""
+enum users_select_column {
+  """column name"""
+  bio
+
+  """column name"""
+  id
+
+  """column name"""
+  is_admin
+
+  """column name"""
+  is_mod
+
+  """column name"""
+  is_qualified
+
+  """column name"""
+  is_supporter
+
+  """column name"""
+  locode
+
+  """column name"""
+  name
+}
+
+"""
+input type for updating data in table "users"
+"""
+input users_set_input {
+  bio: String
+  id: uuid
+  is_admin: Boolean
+  is_mod: Boolean
+  is_qualified: Boolean
+  is_supporter: Boolean
+  locode: String
+  name: String
+}
+
+"""
+Streaming cursor of the table "users"
+"""
+input users_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: users_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input users_stream_cursor_value_input {
+  bio: String
+  id: uuid
+  is_admin: Boolean
+  is_mod: Boolean
+  is_qualified: Boolean
+  is_supporter: Boolean
+  locode: String
+  name: String
+}
+
+"""
+columns and relationships of "users_tags"
+"""
+type users_tags {
+  id: Int!
+  tag: String!
+
+  """An object relationship"""
+  user: users!
+  user_id: uuid!
+}
+
+"""
+aggregated selection of "users_tags"
+"""
+type users_tags_aggregate {
+  aggregate: users_tags_aggregate_fields
+  nodes: [users_tags!]!
+}
+
+input users_tags_aggregate_bool_exp {
+  count: users_tags_aggregate_bool_exp_count
+}
+
+input users_tags_aggregate_bool_exp_count {
+  arguments: [users_tags_select_column!]
+  distinct: Boolean
+  filter: users_tags_bool_exp
+  predicate: Int_comparison_exp!
+}
+
+"""
+aggregate fields of "users_tags"
+"""
+type users_tags_aggregate_fields {
+  avg: users_tags_avg_fields
+  count(columns: [users_tags_select_column!], distinct: Boolean): Int!
+  max: users_tags_max_fields
+  min: users_tags_min_fields
+  stddev: users_tags_stddev_fields
+  stddev_pop: users_tags_stddev_pop_fields
+  stddev_samp: users_tags_stddev_samp_fields
+  sum: users_tags_sum_fields
+  var_pop: users_tags_var_pop_fields
+  var_samp: users_tags_var_samp_fields
+  variance: users_tags_variance_fields
+}
+
+"""
+order by aggregate values of table "users_tags"
+"""
+input users_tags_aggregate_order_by {
+  avg: users_tags_avg_order_by
+  count: order_by
+  max: users_tags_max_order_by
+  min: users_tags_min_order_by
+  stddev: users_tags_stddev_order_by
+  stddev_pop: users_tags_stddev_pop_order_by
+  stddev_samp: users_tags_stddev_samp_order_by
+  sum: users_tags_sum_order_by
+  var_pop: users_tags_var_pop_order_by
+  var_samp: users_tags_var_samp_order_by
+  variance: users_tags_variance_order_by
+}
+
+"""
+input type for inserting array relation for remote table "users_tags"
+"""
+input users_tags_arr_rel_insert_input {
+  data: [users_tags_insert_input!]!
+
+  """upsert condition"""
+  on_conflict: users_tags_on_conflict
+}
+
+"""aggregate avg on columns"""
+type users_tags_avg_fields {
+  id: Float
+}
+
+"""
+order by avg() on columns of table "users_tags"
+"""
+input users_tags_avg_order_by {
+  id: order_by
+}
+
+"""
+Boolean expression to filter rows from the table "users_tags". All fields are combined with a logical 'AND'.
+"""
+input users_tags_bool_exp {
+  _and: [users_tags_bool_exp!]
+  _not: users_tags_bool_exp
+  _or: [users_tags_bool_exp!]
+  id: Int_comparison_exp
+  tag: String_comparison_exp
+  user: users_bool_exp
+  user_id: uuid_comparison_exp
+}
+
+"""
+unique or primary key constraints on table "users_tags"
+"""
+enum users_tags_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  supporters_tags_pkey
+
+  """
+  unique or primary key constraint on columns "user_id", "tag"
+  """
+  users_tags_user_id_tag_key
+}
+
+"""
+input type for incrementing numeric columns in table "users_tags"
+"""
+input users_tags_inc_input {
+  id: Int
+}
+
+"""
+input type for inserting data into table "users_tags"
+"""
+input users_tags_insert_input {
+  id: Int
+  tag: String
+  user: users_obj_rel_insert_input
+  user_id: uuid
+}
+
+"""aggregate max on columns"""
+type users_tags_max_fields {
+  id: Int
+  tag: String
+  user_id: uuid
+}
+
+"""
+order by max() on columns of table "users_tags"
+"""
+input users_tags_max_order_by {
+  id: order_by
+  tag: order_by
+  user_id: order_by
+}
+
+"""aggregate min on columns"""
+type users_tags_min_fields {
+  id: Int
+  tag: String
+  user_id: uuid
+}
+
+"""
+order by min() on columns of table "users_tags"
+"""
+input users_tags_min_order_by {
+  id: order_by
+  tag: order_by
+  user_id: order_by
+}
+
+"""
+response of any mutation on the table "users_tags"
+"""
+type users_tags_mutation_response {
+  """number of rows affected by the mutation"""
+  affected_rows: Int!
+
+  """data from the rows affected by the mutation"""
+  returning: [users_tags!]!
+}
+
+"""
+on_conflict condition type for table "users_tags"
+"""
+input users_tags_on_conflict {
+  constraint: users_tags_constraint!
+  update_columns: [users_tags_update_column!]! = []
+  where: users_tags_bool_exp
+}
+
+"""Ordering options when selecting data from "users_tags"."""
+input users_tags_order_by {
+  id: order_by
+  tag: order_by
+  user: users_order_by
+  user_id: order_by
+}
+
+"""primary key columns input for table: users_tags"""
+input users_tags_pk_columns_input {
+  id: Int!
+}
+
+"""
+select columns of table "users_tags"
+"""
+enum users_tags_select_column {
+  """column name"""
+  id
+
+  """column name"""
+  tag
+
+  """column name"""
+  user_id
+}
+
+"""
+input type for updating data in table "users_tags"
+"""
+input users_tags_set_input {
+  id: Int
+  tag: String
+  user_id: uuid
+}
+
+"""aggregate stddev on columns"""
+type users_tags_stddev_fields {
+  id: Float
+}
+
+"""
+order by stddev() on columns of table "users_tags"
+"""
+input users_tags_stddev_order_by {
+  id: order_by
+}
+
+"""aggregate stddev_pop on columns"""
+type users_tags_stddev_pop_fields {
+  id: Float
+}
+
+"""
+order by stddev_pop() on columns of table "users_tags"
+"""
+input users_tags_stddev_pop_order_by {
+  id: order_by
+}
+
+"""aggregate stddev_samp on columns"""
+type users_tags_stddev_samp_fields {
+  id: Float
+}
+
+"""
+order by stddev_samp() on columns of table "users_tags"
+"""
+input users_tags_stddev_samp_order_by {
+  id: order_by
+}
+
+"""
+Streaming cursor of the table "users_tags"
+"""
+input users_tags_stream_cursor_input {
+  """Stream column input with initial value"""
+  initial_value: users_tags_stream_cursor_value_input!
+
+  """cursor ordering"""
+  ordering: cursor_ordering
+}
+
+"""Initial value of the column from where the streaming should start"""
+input users_tags_stream_cursor_value_input {
+  id: Int
+  tag: String
+  user_id: uuid
+}
+
+"""aggregate sum on columns"""
+type users_tags_sum_fields {
+  id: Int
+}
+
+"""
+order by sum() on columns of table "users_tags"
+"""
+input users_tags_sum_order_by {
+  id: order_by
+}
+
+"""
+update columns of table "users_tags"
+"""
+enum users_tags_update_column {
+  """column name"""
+  id
+
+  """column name"""
+  tag
+
+  """column name"""
+  user_id
+}
+
+input users_tags_updates {
+  """increments the numeric columns with given value of the filtered values"""
+  _inc: users_tags_inc_input
+
+  """sets the columns of the filtered rows to the given values"""
+  _set: users_tags_set_input
+
+  """filter the rows which have to be updated"""
+  where: users_tags_bool_exp!
+}
+
+"""aggregate var_pop on columns"""
+type users_tags_var_pop_fields {
+  id: Float
+}
+
+"""
+order by var_pop() on columns of table "users_tags"
+"""
+input users_tags_var_pop_order_by {
+  id: order_by
+}
+
+"""aggregate var_samp on columns"""
+type users_tags_var_samp_fields {
+  id: Float
+}
+
+"""
+order by var_samp() on columns of table "users_tags"
+"""
+input users_tags_var_samp_order_by {
+  id: order_by
+}
+
+"""aggregate variance on columns"""
+type users_tags_variance_fields {
+  id: Float
+}
+
+"""
+order by variance() on columns of table "users_tags"
+"""
+input users_tags_variance_order_by {
+  id: order_by
+}
+
+"""
+update columns of table "users"
+"""
+enum users_update_column {
+  """column name"""
+  bio
+
+  """column name"""
+  id
+
+  """column name"""
+  is_admin
+
+  """column name"""
+  is_mod
+
+  """column name"""
+  is_qualified
+
+  """column name"""
+  is_supporter
+
+  """column name"""
+  locode
+
+  """column name"""
+  name
+}
+
+input users_updates {
+  """sets the columns of the filtered rows to the given values"""
+  _set: users_set_input
+
+  """filter the rows which have to be updated"""
+  where: users_bool_exp!
+}
+
+scalar uuid
+
+"""
+Boolean expression to compare columns of type "uuid". All fields are combined with logical 'AND'.
+"""
+input uuid_comparison_exp {
+  _eq: uuid
+  _gt: uuid
+  _gte: uuid
+  _in: [uuid!]
+  _is_null: Boolean
+  _lt: uuid
+  _lte: uuid
+  _neq: uuid
+  _nin: [uuid!]
+}
+

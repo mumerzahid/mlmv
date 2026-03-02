@@ -1,0 +1,29 @@
+fragment UsersTagsFragment on users_tags {
+  id
+  tag
+  user_id
+}
+
+query QueryTagsForUser($user_id: uuid!) {
+  users_tags(where: {user_id: {_eq: $user_id}}) {
+    ...UsersTagsFragment
+  }
+}
+
+subscription SubscribeTagsForUser($user_id: uuid!) {
+  users_tags(where: {user_id: {_eq: $user_id}}) {
+    ...UsersTagsFragment
+  }
+}
+
+mutation InsertTagForUser($user_id: uuid!, $tag: String!) {
+  insert_users_tags_one(object: {user_id: $user_id, tag: $tag}, on_conflict: {constraint: supporters_tags_pkey}) {
+    ...UsersTagsFragment
+  }
+}
+
+mutation DeleteTagForUser($user_id: uuid!, $tag: String!) {
+  delete_users_tags(where: {user_id: {_eq: $user_id}, tag: {_eq: $tag}}) {
+    affected_rows
+  }
+}

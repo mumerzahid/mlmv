@@ -1,0 +1,55 @@
+# =============================================================================
+# iOS — .gitignore
+# =============================================================================
+
+# ---- Xcode User Data ----
+**/dgph
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.pbxuser
+*.perspectivev3
+xcuserdata/
+
+# ---- Build & Derived ----
+**/DerivedData/
+build/
+
+# ---- Sync / Vagrant ----
+**/*sync/
+**/.vagrant/
+
+# ---- CocoaPods ----
+**/Pods/
+**/.symlinks/
+
+# ---- Flutter Generated ----
+**/.generated/
+Flutter/App.framework
+Flutter/Flutter.framework
+Flutter/Flutter.podspec
+Flutter/Generated.xcconfig
+Flutter/ephemeral/
+Flutter/app.flx
+Flutter/app.zip
+Flutter/flutter_assets/
+Flutter/flutter_export_environment.sh
+Runner/GeneratedPluginRegistrant.*
+
+# ---- Xcode Service Definitions ----
+ServiceDefinitions.json
+
+# ---- SCons ----
+.sconsign.dblite
+
+# ---- Tags ----
+.tags*
+
+# ---- Profile ----
+profile
+
+# ---- Exceptions ----
+!default.mode1v3
+!default.mode2v3
+!default.pbxuser
+!default.perspectivev3

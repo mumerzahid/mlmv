@@ -1,0 +1,33 @@
+name: "Linting"
+
+on: [push]
+
+jobs:
+    build:
+      name: Lint
+      runs-on: ubuntu-latest
+      
+      steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - uses: actions/checkout@v4
+      - uses: kuhnroyal/flutter-fvm-config-action@v2
+        id: fvm-config-action
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm-config-action.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm-config-action.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build translations
+        run: flutter gen-l10n
+
+      - name: Codegen build_runner
+        run: flutter pub run build_runner build --delete-conflicting-outputs
+
+      - name: Run dart analyze
+        run: dart analyze

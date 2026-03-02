@@ -1,0 +1,22 @@
+fragment Block on users_blocks {
+  blocked_user_id
+  user_id
+}
+
+mutation BlockUser($my_user_id: uuid!, $blocking_user_id:uuid!) {
+  insert_users_blocks_one(object: {blocked_user_id: $blocking_user_id, user_id: $my_user_id}) {
+    ...Block
+  }
+}
+
+mutation UnblockUser($my_user_id: uuid!, $blocking_user_id:uuid!) {
+  delete_users_blocks_by_pk(blocked_user_id: $blocking_user_id, user_id: $my_user_id) {
+    ...Block
+  }
+}
+
+query QueryBlocks($user_id: uuid!) {
+  users_blocks(where: {user_id:{_eq:$user_id}}) {
+    ...Block
+  }
+}

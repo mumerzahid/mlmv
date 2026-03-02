@@ -1,0 +1,23 @@
+query AdminListUsers {
+  users(order_by: {name: asc}) {
+    id
+    name
+    is_mod
+    is_admin
+    is_qualified
+  }
+}
+
+mutation AdminUpdateUserModStatus($user_id: uuid!, $is_mod: Boolean!) {
+  update_users_by_pk(pk_columns: {id: $user_id}, _set: {is_mod: $is_mod}) {
+    id
+    is_mod
+  }
+}
+
+mutation AdminUpdateUserVerifiedStatus($user_id: uuid!, $is_qualified: Boolean!) {
+  update_users_by_pk(pk_columns: {id: $user_id}, _set: {is_qualified: $is_qualified}) {
+    id
+    is_qualified
+  }
+}

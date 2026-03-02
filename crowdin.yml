@@ -1,0 +1,3 @@
+files:
+  - source: /l10n/*
+    translation: '%original_path%/app_%two_letters_code%.arb'

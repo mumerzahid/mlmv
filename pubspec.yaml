@@ -1,0 +1,129 @@
+name: peer_support_mlmv
+description: A new Flutter project.
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.3.0+221
+
+environment:
+  sdk: '>=3.3.4'
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  google_fonts: ^7.0.0
+  cupertino_icons: ^1.0.2
+  quiver: ^3.2.1
+  hive_flutter: ^1.1.0
+  ferry: ^0.16.1+2
+  gql_http_link: ^1.0.0
+  # potentially no longer needed with newer ferry versions?
+  # gql_websocket_link: ^2.0.1
+  gql: ^1.0.0
+  hive: ^2.0.4
+  ferry_hive_store: ^0.6.0+1
+  flutter_local_notifications: ^19.3.0
+  sentry_flutter: ^9.14.0
+  
+  fluttertoast: ^8.2.4
+  go_router: ^15.2.4
+  flutter_riverpod: ^2.3.7
+  riverpod_annotation: ^2.0.1
+  freezed_annotation: ^2.2.0
+  extended_wrap: ^0.1.5
+  flutter_svg: ^2.0.5
+  # feedback: ^2.6.0
+  feedback_sentry: ^3.1.0
+  flutter_hooks: ^0.21.2
+  hooks_riverpod: ^2.3.6
+  # auth0_flutter: ^1.1.0
+  # web3auth_flutter: ^1.3.0
+  flutter_web_auth_2: ^4.1.0
+  shared_preferences: ^2.1.1
+  selectable_autolink_text: ^2.6.0
+  url_launcher: ^6.1.11
+  fpdart: ^1.1.0
+  stream_chat_flutter: ^9.13.0
+  record: ^6.0.0
+  just_audio: ^0.9.34
+  # mic_stream: ^0.7.2
+  audio_streamer: ^4.2.0
+  image_picker: ^1.0.4
+  http: ^1.1.0
+  # stream_chat_persistence: ^7.2.0
+  flutter_launcher_icons: ^0.14.4
+  package_info_plus: ^8.3.0
+  change_case: ^2.2.0
+
+  #fix for https://github.com/GetStream/stream-chat-flutter/issues/1893
+  connectivity_plus: ^6.1.4
+  
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  firebase_core: ^3.14.0
+  firebase_messaging: ^15.2.7
+  accessibility_tools: ^2.0.0
+
+  sentry: any
+  collection: any
+  stack_trace: any
+  gql_exec: any
+  desktop_drop: any
+  photo_manager: any
+  supabase_flutter: ^2.6.0
+  universal_html: ^2.2.4
+  showcaseview: ^4.0.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  flutter_gen: ^5.10.0
+
+  build_runner: ^2.4.9
+
+  ferry_generator: ^0.12.0+2
+
+  riverpod_lint: ^2.6.3
+  freezed: ^2.5.2
+  sentry_dart_plugin: ^3.0.0
+
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/
+
+sentry:
+  upload_debug_symbols: true
+  upload_source_maps: true
+  upload_sources: true
+  org: 'edward-taylor'
+  project: 'flutter'

@@ -1,0 +1,11 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/mlmv-black.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+
+  web:
+    image_path: "assets/mlmv-black.png"
+    generate: true
+    background_color: "#FFEDF2F7"
+    theme_color: "#FF091B38"

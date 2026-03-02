@@ -1,0 +1,447 @@
+{
+    "@@locale": "en",
+
+
+    "supporters": "Supporters",
+    "forum": "Forum",
+    "my_chats": "My Chats",
+    "my_profile": "My Profile",
+
+    "edit_your_profile": "edit your profile",
+    "start_this_chat": "start this chat",
+    "view_your_chats": "view your chats",
+    "view_this_chat": "view this chat",
+
+
+    "supporters_page_title": "Our Peer Supporters",
+    "supporters_logo_tooltip": "My Life My Voice website",
+
+
+    "chats_page_title": "Chats",
+    "chats_greeting": "Select a supporter to chat with!",
+    "chats_button": "Our Peer Supporters",
+    
+
+    "profile_page_title": "Edit Profile",
+    "logout_label": "Logout",
+    "profile_name": "Name:",
+    "profile_name_hinttext": "Enter your name",
+    "profile_supporter": "Supporter:",
+    "profile_supporter_warning": "Supporter profiles are publicly available. Proceed?",
+    "profile_location": "Location:",
+    "profile_location_hinttext": "Set Location",
+    "profile_about_me": "About me:",
+    "profile_tags": "Tags:",
+    "profile_tags_semantics": "Profile Tags",
+    "profile_tags_show_dialog": "Show tags dialog",
+    "post_tags_semantics": "Post Tags",
+    "post_tags_show_dialog": "Show all tags",
+    "profile_saving": "Saving changes...",
+    "profile_unsaved": "Unsaved changes",
+    "profile_delete": "Delete Account",
+    "profile_delete_warning": "Are you sure you want to delete your account? All of your data will be permanently erased.",
+    "supporter_must_have_name": "Supporters must have a name",
+
+    "profile_photo": "Profile Photo",
+    "profile_photo_change": "Change photo",
+
+    "profile_supporter_verification_link": "Become a Verified Supporter",
+    "profile_supporter_label": "Supporter Toggle",
+
+    "profile_chip_hint": "View supporter details",
+    "profile_chip_semantic": "Supporter Details",
+    "profile_chip_bio": "User Bio",
+
+
+    "sign_up": "Sign up",
+    "login": "Login",
+    "sign_up_warning": "By signing up or logging in, you understand and agree to comply with our zero tolerance for abuse or objectionable content. Failure to do so will result in removal from the app.",
+
+
+    "location_select": "Select a location",
+    "none": "None",
+
+
+    "filters": "Filters",
+    "verified_only": "Verified only",
+    "unverified_allow": "Allow unverified supporters",
+    "verified_filter": "Filter by verified supporters",
+    "clear_filters": "Clear filters",
+
+
+    "chat_onboard_supporter": "This user has started a chat with you, but hasn't said anything yet. Perhaps try reaching out with a simple introduction.",
+    "chat_onboard_user": "Welcome! You've connected with a supporter who's ready to listen. Feel free to share your thoughts or ask for advice. We're here to help.",
+
+    "verified": "Verified",
+    "start_chat": "Start chat",
+    "resume_chat": "Resume chat",
+    "delete_chat": "Delete chat",
+    "block_user": "Block user",
+    "unblock_user": "Unblock user",
+
+    "self_love_dialog_title": "You can't chat with yourself",
+    "@self_love_dialog_title": {
+      "description": "Message explaining to the user that they cannot chat with themselves."
+    },
+    "self_love_body": "Oops! It looks like you're trying to chat with yourself. While self-love is important, our app is all about connecting with others. Try sparking up conversation with another supporter!",
+    "@self_love_body": {
+      "description": "More information encouraging user to try chat with someone else."
+    },
+
+    "confirmAction": "Are you sure you want to {action} the changes?",
+    "@confirmAction": {
+      "description": "A confirmation dialog text where the action will be replaced with the actual action name (like 'save', 'delete', etc.).",
+      "placeholders": {
+        "action": {
+          "type": "String",
+          "description": "The action that will be performed (Apply/Discard), transformed to lowercase."
+        }
+      }
+    },
+
+    "apply_changes": "Apply changes",
+    "@apply_changes": {
+      "description": "Label for a button to apply changes."
+    },
+    "discard_changes": "Discard changes",
+    "@discard_changes": {
+      "description": "Label for a button to discard changes."
+    },
+
+    
+    "sign_up_or_login_message": "Please sign up or login to {action}",
+    "@sign_up_or_login_message": {
+      "description": "Prompt message for the user to sign up or login with an action",
+      "placeholders": {
+        "action": {
+          "type": "String",
+          "description": "The action the user wants to take"
+        }
+      }
+    },
+    
+
+    "continue_phrase": "continue",
+
+
+    "apply": "Apply",
+    "discard": "Discard",
+    "ok": "OK",
+    "back": "Back",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "warning": "Warning",
+    "submit": "Submit",
+
+    "support": "Support",
+    "support_more": "More support",
+    "support_find": "Find more support",
+    "support_hint": "See more support options",
+    "support_call": "Call helpline",
+    "support_call_semantics": "Call our helpline",
+    "phone_number": "0800 896 004",
+
+    "feedback": "Feedback",
+    "feedback_share": "Share feedback",
+    "feedback_submit": "Submit feedback",
+    "feedback_submit_hint": "Begin submitting feedback",
+    "feedback_blurb": "We want this app to be accessible for everyone. If you have any feedback or issues, please let us know!",
+    "feedback_email_hint": "Email (optional)",
+    "feedback_text_hint": "Describe the issue or feedback...",
+
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "normal": "Normal",
+    "high": "High",
+    "large": "Large",
+    "extra_large": "Extra Large",
+
+    "accessibility_settings": "Accessibility Settings",
+    "theme": "Theme",
+    "contrast": "Contrast",
+    "font_size": "Font size",
+    "language": "Language",
+
+    "tts_user_details_location": "from {location}",
+    "@tts_user_location_about": {
+      "description": "tts_user_location_about",
+      "placeholders": {
+        "location": {
+          "description": "User's location",
+          "type": "String",
+          "example": "Christchurch"
+        }
+      }
+    },
+    "tts_user_details_is_verified": "is verified",
+
+
+    "assistance": "Assistance",
+    "disability": "Disability",
+    "knowledge": "Knowledge",
+    "culture": "Culture",
+    "sport": "Sport",
+
+
+    "access_matters": "Access matters",
+    "accessibility": "Accessibility",
+    "adhd": "ADHD",
+    "alcohol_support": "Alcohol Support",
+    "animals": "Animals",
+    "aquariums": "Aquariums",
+    "arts": "Arts",
+    "autism": "Autism",
+    "baking": "Baking",
+    "blind": "Blind",
+    "blind_low_vision_nz": "Blind Low Vision NZ",
+    "bureaucracy": "Bureaucracy",
+    "business_startup": "Business startup",
+    "cardiac_and_joints_involvement": "Cardiac and joints involvement",
+    "carer": "Carer",
+    "cooking": "Cooking",
+    "deaf_and_blind": "Deaf/Blind",
+    "disability_acc": "Disability ACC",
+    "disability_golf_nz": "Disability Golf NZ",
+    "disability_rights": "Disability rights",
+    "disability_sector": "Disability sector",
+    "dpa": "DPA",
+    "dyspraxia": "Dyspraxia",
+    "egl_budget": "EGL budget",
+    "employment": "Employment",
+    "enabling_good_lives": "Enabling Good Lives",
+    "esol": "ESOL",
+    "exercise_and_sport": "Exercise and sport",
+    "exotic_rare_condition": "Exotic rare condition",
+    "facilitation": "Facilitation",
+    "finance": "Finance",
+    "government_agencies_systems": "Government agencies systems",
+    "group_fitness": "Group fitness",
+    "golf": "Golf",
+    "hearing_loss": "Hearing loss",
+    "hiking_outdoors": "Hiking outdoors",
+    "human_rights": "Human rights",
+    "ihc_volunteering": "IHC volunteering",
+    "independent_living": "Independent living",
+    "individualised_funding": "Individualised Funding",
+    "job_search": "Job search",
+    "learning_difficulties": "Learning difficulties",
+    "literacy": "Literacy",
+    "mental_health": "Mental health",
+    "mentoring": "Mentoring",
+    "military": "Military",
+    "mobility": "Mobility",
+    "modelling": "Modelling",
+    "music": "Music",
+    "neurodiversity": "Neurodiversity",
+    "neuromuscular": "Neuromuscular",
+    "ngo_support_volunteering": "NGO support volunteering",
+    "non_speaking": "Non-speaking",
+    "parent": "Parent",
+    "paraplegic": "Paraplegic",
+    "politics": "Politics",
+    "philosophy": "Philosophy",
+    "psychology": "Psychology",
+    "research": "Research",
+    "self_advocacy": "Self advocacy",
+    "social_groups": "Social groups",
+    "socialising": "Socialising",
+    "spinal_cord_injuries": "Spinal cord injuries",
+    "study": "Study",
+    "supervision": "Supervision",
+    "supporter_training": "Supporter training",
+    "tangata_whaikaha_maori": "Tāngata whaikaha Māori",
+    "teaching": "Teaching",
+    "te_ao_maori": "Te Ao Māori",
+    "te_tiriti_o_waitangi": "Te Tiriti O Waitangi",
+    "vision_impaired": "Vision impaired",
+    "volunteering": "Volunteering",
+    "wheelchair_rugby": "Wheelchair rugby",
+    "winz": "WINZ",
+    "womens_rights": "Women's rights",
+    "youth_work": "Youth work",
+
+
+    "northland": "Northland",
+    "auckland": "Auckland",
+    "waikato": "Waikato",
+    "bay_of_plenty": "Bay of Plenty",
+    "gisborne": "Gisborne",
+    "hawkes_bay": "Hawke's Bay",
+    "taranaki": "Taranaki",
+    "manawatu_whanganui": "Manawatū-Whanganui",
+    "wellington": "Wellington",
+    "tasman": "Tasman",
+    "marlborough": "Marlborough",
+    "west_coast": "West Coast",
+    "canterbury": "Canterbury",
+    "otago": "Otago",
+    "southland": "Southland",
+    "nelson": "Nelson",
+
+    "christchurch": "Christchurch",
+    "auckland_city": "Auckland City",
+    "nelson_city": "Nelson City",
+    "wellington_city": "Wellington City",
+    "new_plymouth": "New Plymouth",
+    "hibiscus_coast": "Hibiscus Coast",
+    "porirua": "Porirua",
+    "napier": "Napier",
+    "palmerston_north": "Palmerston North",
+    "lower_hutt": "Lower Hutt",
+    "tauranga": "Tauranga",
+    "dunedin": "Dunedin",
+    "hamilton": "Hamilton",
+
+    "reply_button_label": "Reply",
+    "reply_button_cancel_label": "Cancel reply",
+    "reply_button_action": "Show reply form",
+    "reply_button_cancel_action": "Cancel current reply",
+    
+    "delete_post_label": "Delete post",
+    "delete_response_label": "Delete response",
+    "delete_action": "Show delete confirmation dialog",
+
+    "upvote_label": "Upvote",
+    "upvote_active_label": "Remove upvote",
+    "upvote_action": "Add positive vote",
+    "upvote_remove_action": "Remove positive vote",
+    
+    "downvote_label": "Downvote",
+    "downvote_active_label": "Remove downvote", 
+    "downvote_action": "Add negative vote",
+    "downvote_remove_action": "Remove negative vote",
+
+    "toggle_replies_label": "Toggle replies",
+    "toggle_replies_show_label": "Show replies",
+    "toggle_replies_hide_label": "Hide replies",
+    "toggle_replies_show_action": "Show nested responses",
+    "toggle_replies_hide_action": "Hide nested responses",
+
+    "scroll_to_top_label": "Scroll to top and refresh",
+    "scroll_to_top_action": "Scroll to the top of the page and refresh content",
+
+    "refresh_label": "Refresh",
+    "refresh_action": "Refresh posts",
+
+    "create_new_post_label": "Create new post",
+    "create_new_post_action": "create a new post",
+    "reply_action": "reply to this post",
+    "vote_action": "vote",
+
+    "verified_badge_tooltip": "Verified supporter",
+    "verified_badge_label": "Verified status indicator",
+
+    "responses": "responses",
+
+    "skip": "Skip",
+    "welcome_to_forum": "Welcome to the forum!",
+    "onboarding_message": "Let's take a quick tour of the features to help you get started.",
+
+    "tour_label": "Tour",
+    "tour_action": "Tour features",
+
+    "edit_post_title": "Edit Post",
+    "edit_response_title": "Edit Comment",
+    "edit_post_label": "Edit post",
+    "edit_response_label": "Edit comment",
+    "edit_action": "Show edit dialog",
+    "edit_button_cancel_label": "Cancel edit",
+    "edit_button_cancel_action": "Cancel current edit",
+    "edited_indicator": "edited",
+
+    "admin_console_title": "Admin Console",
+    "admin_kpi_new_chats_title": "Chats Started",
+    "admin_kpi_new_chats_desc": "Number of new conversations started each month",
+    "admin_kpi_new_users_title": "Users Starting Chats",
+    "admin_kpi_new_users_desc": "Unique users who started a new conversation each month",
+    "admin_kpi_active_chats_title": "Chats Continued",
+    "admin_kpi_active_chats_desc": "Number of existing conversations continued each month",
+    "admin_kpi_active_users_title": "Users Continuing Chats",
+    "admin_kpi_active_users_desc": "Unique users who continued an existing conversation each month",
+    "admin_data_error": "Error loading data: {error}",
+    "@admin_data_error": {
+      "description": "Error message displayed when analytics data fails to load",
+      "placeholders": {
+        "error": {
+          "type": "String",
+          "description": "The specific error message"
+        }
+      }
+    },
+
+    "admin_user_management_title": "User Management",
+    "admin_user_management_logout_hint": "Users must log out and back in for changes to take effect.",
+    
+    "admin_search_placeholder": "Search users...",
+    "admin_no_users_found": "No users found",
+    "admin_no_users_match": "No users match your search",
+
+    "admin_header_user": "User",
+    "admin_header_moderator": "Moderator",
+    "admin_header_verified": "Verified",
+    
+    "admin_error_loading_users": "Error loading users: {error}",
+    "@admin_error_loading_users": {
+      "placeholders": {
+        "error": { "type": "String" }
+      }
+    },
+
+    "admin_mod_status_added": "{name} is now a moderator",
+    "@admin_mod_status_added": {
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    },
+    "admin_mod_status_removed": "Removed {name} as moderator",
+    "@admin_mod_status_removed": {
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    },
+    "admin_mod_status_error": "Error updating moderator status: {error}",
+    "@admin_mod_status_error": {
+      "placeholders": {
+        "error": { "type": "String" }
+      }
+    },
+
+    "admin_verified_status_added": "{name} is now verified",
+    "@admin_verified_status_added": {
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    },
+    "admin_verified_status_removed": "Removed verification from {name}",
+    "@admin_verified_status_removed": {
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    },
+    "admin_verified_status_error": "Error updating verified status: {error}",
+    "@admin_verified_status_error": {
+      "placeholders": {
+        "error": { "type": "String" }
+      }
+    },
+
+    "generic_user_label": "User",
+    "unknown_user": "Unknown",
+
+    "admin_acc_mod_status_label": "Moderator status for {name}",
+    "@admin_acc_mod_status_label": {
+      "description": "Accessibility label for the moderator switch",
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    },
+    "admin_acc_verified_status_label": "Verified status for {name}",
+    "@admin_acc_verified_status_label": {
+      "description": "Accessibility label for the verified switch",
+      "placeholders": {
+        "name": { "type": "String" }
+      }
+    }
+}

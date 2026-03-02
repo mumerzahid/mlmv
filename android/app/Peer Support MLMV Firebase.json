@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "457993106243",
+    "project_id": "peer-support-mlmv",
+    "storage_bucket": "peer-support-mlmv.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:457993106243:android:02fe6c135d3d14b99975f6",
+        "android_client_info": {
+          "package_name": "org.mylifemyvoice.peersupport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCeDvT_ZYscfBXZZSMemwHlN35J49OJ7M4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,192 @@
+import 'package:accessibility_tools/accessibility_tools.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/model/chat.dart';
+import 'package:peer_support_mlmv/state/fontSizeMode.dart';
+import 'package:peer_support_mlmv/state/highContrastMode.dart';
+import 'package:peer_support_mlmv/state/themeMode.dart';
+import 'package:peer_support_mlmv/util/firebase_messaging_service.dart';
+import 'package:peer_support_mlmv/util/env.dart';
+import 'package:peer_support_mlmv/util/riverpod_logger.dart';
+import 'package:peer_support_mlmv/routing/go_router.dart';
+import 'package:peer_support_mlmv/state/chat.dart';
+import 'package:peer_support_mlmv/util/router.dart';
+import 'package:peer_support_mlmv/util/theme.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:stack_trace/stack_trace.dart' as stack_trace;
+import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream_chat;
+import 'package:peer_support_mlmv/widgets/FocusHighlightOverlay.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:peer_support_mlmv/firebase_options.dart';
+
+final focusRect = ValueNotifier<Rect?>(null);
+
+void main() async {
+  // Configure Google Fonts to use preloaded fonts on web
+  if (kIsWeb) {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  }
+
+  await SentryFlutter.init(
+    (options) {
+      options.dsn =
+          'https://087acdb7af3248d3b01162268b2aeb5a@o4505044766687232.ingest.sentry.io/4505044770029568';
+      // Set tracesSampleRate to 1.0 to capture 100% of transactions for performance monitoring.
+      // We recommend adjusting this value in production.
+      options.environment = kReleaseMode ? 'production' : 'development';
+      options.tracesSampleRate = 1.0;
+    },
+    appRunner: () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      // Ensure the Flutter widgets binding is initialized.
+
+      // await initializeSupabase();
+
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+
+      // RemoteMessage? initialMessage =
+      //     await FirebaseMessaging.instance.getInitialMessage();
+
+      // setupLocalNotificationCallback();
+
+      // Auto-enable accessibility for our Blind and Low Vision customers (see
+      // https://docs.flutter.dev/development/accessibility-and-localization/accessibility#screen-readers).
+      RendererBinding.instance.ensureSemantics();
+
+      FocusManager.instance.addListener(() {
+        final node = FocusManager.instance.primaryFocus;
+        if (node != null && node.context != null) {
+          final rect = node.rect;
+          focusRect.value = rect;
+        } else {
+          focusRect.value = null;
+        }
+      });
+      // context
+
+      FlutterError.demangleStackTrace = (StackTrace stack) {
+        if (stack is stack_trace.Trace) return stack.vmTrace;
+        if (stack is stack_trace.Chain) return stack.terse.toTrace().vmTrace;
+        return stack_trace.Trace.from(stack);
+      };
+
+      runApp(const WrapperApp(child: PeerSupportMaterialApp()));
+    },
+  );
+}
+
+class WrapperApp extends StatelessWidget {
+  const WrapperApp({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final providerScope = ProviderScope(
+      observers: const [
+        if (kDebugMode && DEBUG_RIVERPOD_LOGGER) ProviderLogger(),
+      ],
+      child: child,
+    );
+
+    if (DEBUG_ACCESSIBILITY) {
+      return AccessibilityTools(
+        child: providerScope,
+      );
+    }
+
+    return providerScope;
+  }
+}
+
+// ignore: must_be_immutable
+class PeerSupportMaterialApp extends HookConsumerWidget {
+  const PeerSupportMaterialApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeSetting = ref.watch(themeProvider).value;
+    final contrastSetting = ref.watch(contrastProvider).value;
+    final fontSizeSetting = ref.watch(fontSizeProvider).value;
+
+    ref.watch(firebaseMessagingServiceProvider);
+
+    useEffect(
+      () {
+        setupNotificationCallback((ChatId chatId) {
+          router.goTyped(
+            NamedRoute.chat,
+            params: [
+              ChatIdParam(
+                chatId,
+              ),
+            ],
+          );
+        });
+        return;
+      },
+      const [],
+    );
+
+    Brightness brightnessMode = switch (themeSetting) {
+      ThemeSetting.light => Brightness.light,
+      ThemeSetting.dark => Brightness.dark,
+      _ => MediaQuery.platformBrightnessOf(context),
+    };
+
+    bool highContrastMode = switch (contrastSetting) {
+      ContrastSetting.normal => false,
+      ContrastSetting.high => true,
+      _ => MediaQuery.highContrastOf(context),
+    };
+
+    final textScaler = TextScaler.linear(
+      switch (fontSizeSetting) {
+        FontSizeSetting.large => 1.4,
+        _ => 1.0,
+      },
+    );
+
+    debugPrint(
+      "Brightness: $brightnessMode, contrast: $highContrastMode, font size multiplier: $textScaler",
+    );
+
+    final theme = ThemeBuilder.buildTheme(
+      brightnessMode,
+      highContrast: highContrastMode,
+    );
+    // final theme = buildMaterial3Theme(brightnessMode, highContrastMode);
+
+    final chatClient = ref.watch(rawStreamClientProvider);
+    // final chatTheme = buildChatTheme(theme);
+    final chatTheme = stream_chat.StreamChatThemeData.fromTheme(theme);
+
+    return MaterialApp.router(
+      showSemanticsDebugger: DEBUG_SEMANTICS,
+      title: 'Peer Support - My Life My Voice',
+      builder: (context, child) => stream_chat.StreamChat(
+        client: chatClient,
+        streamChatThemeData: chatTheme,
+        child: Stack(
+          children: [
+            MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+              child: child ?? const SizedBox(),
+            ),
+            const FocusHighlightOverlay(),
+          ],
+        ),
+      ),
+      localizationsDelegates: localisationDelegates,
+      supportedLocales: supportedLocales,
+      theme: theme,
+      routerConfig: router,
+    );
+  }
+}

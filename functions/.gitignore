@@ -1,0 +1,16 @@
+# =============================================================================
+# Firebase Functions — .gitignore
+# =============================================================================
+
+# ---- Dependencies ----
+node_modules/
+
+# ---- Environment ----
+.env
+.env.*
+
+# ---- Logs ----
+*.log
+firebase-debug.log
+firebase-debug.*.log
+ui-debug.log

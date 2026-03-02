@@ -1,0 +1,52 @@
+fragment ChatId on supporter_chats{
+    id
+}
+
+fragment Chat on supporter_chats{
+    ...ChatId
+    supporter_id
+    user_id
+}
+
+query QueryChats($limit: Int!) {
+  supporter_chats(limit: $limit) {
+    ...Chat
+  }
+}
+
+query QueryChatIds {
+  supporter_chats {
+    id
+  }
+}
+
+mutation RemoveChat($id: Int!) {
+  delete_supporter_chats_by_pk(id: $id){
+    ...Chat
+  }
+}
+
+
+query ChatFromId($id: Int!) {
+  supporter_chats_by_pk(id: $id) {
+    ...Chat
+  }
+}
+
+query ChatFromSupporterId($supporter_id: uuid!) {
+  supporter_chats(where: {supporter_id: {_eq: $supporter_id}}) {
+    ...Chat
+  }
+}
+
+query ChatFromUserId($user_id: uuid!) {
+  supporter_chats(where: {_or: [{supporter_id: {_eq: $user_id}}, {user_id: {_eq: $user_id}}]}) {
+    ...Chat
+  }
+}
+
+mutation AddChat($user_id: uuid!, $supporter_id: uuid!) {
+  insert_supporter_chats_one(object: {supporter_id: $supporter_id, user_id: $user_id}) {
+    ...Chat
+  }
+}

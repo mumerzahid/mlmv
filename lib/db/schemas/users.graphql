@@ -1,0 +1,44 @@
+fragment UserFragment on users {
+    name
+    id
+    is_qualified
+    is_supporter
+    bio
+    locode
+    is_mod
+    is_admin
+    tags {
+      tag
+    }
+}
+
+query GetUserById($user_id: uuid!) {
+  users_by_pk(id: $user_id) {
+    ...UserFragment
+  }
+}
+
+mutation UpdateUser($user_id: uuid!, $info: users_set_input!, $tags: [users_tags_insert_input!]!) {
+  delete_users_tags(where: {user_id: {_eq: $user_id}}){
+    affected_rows
+  }
+  insert_users_tags(objects: $tags){
+    affected_rows
+  }
+  update_users_by_pk(pk_columns: {id: $user_id}, _set: $info) {
+    ...UserFragment
+  }
+}
+
+query QueryAllSupporters @cached {
+  users(where: {is_supporter: {_eq: true}}, order_by: {name: asc, is_qualified: desc}) {
+    ...UserFragment
+  }
+}
+
+
+query QueryUser($id: uuid!) {
+    users_by_pk(id:$id){
+        ...UserFragment
+    }
+}

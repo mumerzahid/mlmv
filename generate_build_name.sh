@@ -1,0 +1,3 @@
+
+VERSION_MINOR="${1:-0}"
+echo "$(cat VERSION_MAJOR).$VERSION_MINOR"
