@@ -2,6 +2,10 @@
 # Flutter / Dart — Production .gitignore
 # =============================================================================
 
+# ---- Agnet Rules ---------
+
+.agents/rules/code-style-guide.md
+
 # ---- Environment & Secrets ----
 .env
 .env.*
