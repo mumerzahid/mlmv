@@ -13,7 +13,14 @@ UpdateCacheHandler<GAddChatData, GAddChatVars> addChatHandler =
 
   if (chat == null) return;
 
-  proxy.writeFragment(GChatReq((b) => b..idFields = {'id': chat.id}), chat);
+  final chatData = GChatData(
+    (b) => b
+      ..id = chat.id
+      ..supporter_id.value = chat.supporter_id.value
+      ..user_id.value = chat.user_id.value,
+  );
+
+  proxy.writeFragment(GChatReq((b) => b..idFields = {'id': chat.id}), chatData);
 
   final newId = GQueryChatIdsData_supporter_chats((b) => b..id = chat.id);
 

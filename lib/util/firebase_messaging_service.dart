@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -16,7 +17,7 @@ final firebaseMessagingServiceProvider =
   ref.listen(
     streamClientProvider.future,
     (_, streamClient) async {
-      service.handleStreamLogin(await streamClient);
+      service.handleStreamLogin(streamChatClient: await streamClient);
     },
     fireImmediately: true,
   );
@@ -152,6 +153,7 @@ Future<void> _showNotification(
 
 class FirebaseMessagingService {
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  StreamSubscription<String?>? _tokenSubscription;
 
   static Future<FirebaseMessagingService> create() async {
     final service = FirebaseMessagingService._();
@@ -206,9 +208,11 @@ class FirebaseMessagingService {
     );
   }
 
-  void handleStreamLogin(StreamChatClient streamChatClient) async {
+  void handleStreamLogin({required StreamChatClient streamChatClient}) async {
+    _tokenSubscription?.cancel();
+
     void addDeviceToStreamBackend(String? token) async {
-      if (token != null) {
+      if (token != null && streamChatClient.state.currentUser != null) {
         developer.log(
           '[firebase_messaging_service.dart] FCM Token: $token',
         );
@@ -219,6 +223,10 @@ class FirebaseMessagingService {
         );
         developer.log(
           '[firebase_messaging_service.dart] FCM Token registered with Stream Chat',
+        );
+      } else if (token != null) {
+        developer.log(
+          '[firebase_messaging_service.dart] Skipping token registration: user not connected',
         );
       }
     }
@@ -231,7 +239,8 @@ class FirebaseMessagingService {
 
     addDeviceToStreamBackend(token);
 
-    _messaging.onTokenRefresh.listen(addDeviceToStreamBackend);
+    _tokenSubscription =
+        _messaging.onTokenRefresh.listen(addDeviceToStreamBackend);
   }
 
   Future<void> deleteToken() async {

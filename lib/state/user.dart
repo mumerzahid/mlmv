@@ -90,6 +90,19 @@ final supportersProvider = FutureProvider.autoDispose<List<User>>((ref) async {
 ///Errors if the user is not found or access is denied
 final publicUserProvider =
     StreamProviderFamily<User, UserId>((ref, user_id) async* {
+  if (user_id.value == '_') {
+    yield User(
+      uuid: user_id,
+      name: 'System',
+      is_supporter: false,
+      tags: [],
+      bio: 'Onboarding user',
+      is_verified: false,
+      location: null,
+    );
+    return;
+  }
+
   final client = await ref.read(ferryClientProvider.future);
 
   final request = GQueryUserReq(

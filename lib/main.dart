@@ -63,8 +63,10 @@ void main() async {
       FocusManager.instance.addListener(() {
         final node = FocusManager.instance.primaryFocus;
         if (node != null && node.context != null) {
-          final rect = node.rect;
-          focusRect.value = rect;
+          final renderObject = node.context!.findRenderObject();
+          if (renderObject is RenderBox && renderObject.hasSize) {
+            focusRect.value = node.rect;
+          }
         } else {
           focusRect.value = null;
         }

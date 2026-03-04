@@ -37,10 +37,20 @@ final streamClientProvider = StreamProvider((ref) async* {
   final userAuth = await ref.watch(UserAuthNotifierProvider.future);
 
   if (userAuth != null) {
-    await client.connectUser(
-      User(id: userAuth.user_id.value),
-      userAuth.stream_user_token,
-    );
+    if (client.state.currentUser?.id != userAuth.user_id.value) {
+      try {
+        await client.connectUser(
+          User(id: userAuth.user_id.value),
+          userAuth.stream_user_token,
+        );
+      } on StreamChatError catch (e) {
+        if (e.message.contains('User already getting connected')) {
+          debugPrint("User already getting connected, skipping...");
+        } else {
+          rethrow;
+        }
+      }
+    }
     await client.queryChannelsOnline(
       filter: Filter.in_("members", [userAuth.user_id.value]),
       paginationParams: const PaginationParams(limit: 1000),

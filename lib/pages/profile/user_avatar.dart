@@ -22,10 +22,16 @@ class UserAvatar extends ConsumerWidget {
 
     final picture = ref.watch(profilePictureProvider(userId)).value;
 
+    final image = picture?.getImage();
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: Colors.transparent,
-      foregroundImage: picture?.getImage(),
+      foregroundImage: image,
+      onForegroundImageError: image != null
+          ? (exception, stackTrace) {
+              debugPrint("Profile image load failed for $userId: $exception");
+            }
+          : null,
       child: defaultImage,
     );
   }
