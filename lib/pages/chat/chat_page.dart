@@ -178,11 +178,16 @@ class ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 5.0),
-          child: InkWell(
-            onTap: viewProfile,
-            child: UserAvatar(
-              userId: chat.other_user.uuid,
-              size: 48,
+          child: Semantics(
+            label:
+                context.l10n.view_this_chat, // Keep original label for avatar
+            button: true,
+            child: InkWell(
+              onTap: viewProfile,
+              child: UserAvatar(
+                userId: chat.other_user.uuid,
+                size: 48,
+              ),
             ),
           ),
         ),

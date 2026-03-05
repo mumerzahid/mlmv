@@ -209,7 +209,6 @@ class _StartAndDeleteChatFAB extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     // final chat = ref.watch(chatIdsProvider)
     final chatId = ref.watch(chatIdFromUserIdProvider(user.uuid)).value;
     final chatButtonText =
@@ -238,16 +237,12 @@ class _StartAndDeleteChatFAB extends ConsumerWidget {
 
         // Start Chat button
         FloatingActionButton.extended(
-          icon: Icon(
+          icon: const Icon(
             Icons.chat,
-            color: theme.scaffoldBackgroundColor, // Icon color based on theme
           ),
           heroTag: null,
           label: Text(
             chatButtonText,
-            style: TextStyle(
-              color: theme.scaffoldBackgroundColor, // Text color based on theme
-            ),
           ),
           onPressed: () {
             if (ref.read(currentUserIdProvider).value == user.uuid) {

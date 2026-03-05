@@ -350,6 +350,7 @@
     "edit_button_cancel_label": "Cancel edit",
     "edit_button_cancel_action": "Cancel current edit",
     "edited_indicator": "edited",
+    "profile_bio_hinttext": "Edit your bio",
 
     "admin_console_title": "Admin Console",
     "admin_kpi_new_chats_title": "Chats Started",

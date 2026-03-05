@@ -46,8 +46,8 @@ class VoteButton extends ConsumerWidget {
       action: isActive ? activeAction : inactiveAction,
       onTap: () => _handleVoteAction(context, ref, vote),
       child: SizedBox(
-        width: 32,
-        height: 32,
+        width: 48,
+        height: 48,
         child: IconButton(
           icon: Icon(
             iconData,
@@ -55,8 +55,7 @@ class VoteButton extends ConsumerWidget {
                 isActive ? activeColor : context.theme.colorScheme.onTertiary,
           ),
           onPressed: () => _handleVoteAction(context, ref, vote),
-          splashRadius: 18,
-          padding: EdgeInsets.zero,
+          splashRadius: 24,
         ),
       ),
     );

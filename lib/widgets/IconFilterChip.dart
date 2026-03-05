@@ -16,13 +16,17 @@ class IconFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      selected: selected,
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [icon, const SizedBox(width: 4), label],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: FilterChip(
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        selected: selected,
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [icon, const SizedBox(width: 4), label],
+        ),
+        onSelected: onSelected,
       ),
-      onSelected: onSelected,
     );
   }
 }

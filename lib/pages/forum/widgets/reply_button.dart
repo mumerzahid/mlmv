@@ -63,16 +63,15 @@ class ReplyButton extends ConsumerWidget {
             : context.l10n.reply_button_action,
         onTap: handleReply,
         child: SizedBox(
-          width: 32,
-          height: 32,
+          width: 48,
+          height: 48,
           child: IconButton(
             icon: Icon(
               isReplying ? Icons.cancel_outlined : Icons.reply,
               color: context.theme.colorScheme.onTertiary,
             ),
             onPressed: handleReply,
-            splashRadius: 18,
-            padding: EdgeInsets.zero,
+            splashRadius: 24,
           ),
         ),
       ),

@@ -11,7 +11,7 @@ class ThreadLineRenderer {
   // Core measurements
   static const double lineWidth = 2.0;
   static const double indentStep = 32.0;
-  static const double buttonSize = 32.0;
+  static const double buttonSize = 48.0;
   static const double loadingIndicatorSize = 18.0;
 
   // Reply area
@@ -33,7 +33,7 @@ class ThreadLineRenderer {
       (1 / 2) * avatarSize + (contentOffset - 1);
   static double get toggleLineLeft =>
       (1 / 2) * avatarSize + (contentOffset - 1);
-  static const double toggleLineBreak = 26;
+  static const double toggleLineBreak = 34;
   static const double lineOffsetAdjustment = 17.0;
 
   // Curved line dimensions
@@ -184,8 +184,7 @@ class ThreadLineRenderer {
               color: context.theme.colorScheme.onTertiary,
             ),
             onPressed: onToggle,
-            splashRadius: 18,
-            padding: EdgeInsets.zero,
+            splashRadius: 24,
             tooltip: isEffectivelyExpanded
                 ? context.l10n.toggle_replies_hide_action
                 : context.l10n.toggle_replies_show_action,

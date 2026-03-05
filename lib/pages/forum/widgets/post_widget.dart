@@ -431,20 +431,27 @@ class PostHeaderRow extends ConsumerWidget {
       label: context.l10n.post_tags_semantics,
       action: context.l10n.post_tags_show_dialog,
       onTap: () => _showAllTags(context),
-      child: ActionChip(
-        onPressed: () => _showAllTags(context),
-        label: Text(
-          '+$count',
-          style: const TextStyle(fontSize: 10).copyWith(
-            color:
-                Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: ActionChip(
+          onPressed: () => _showAllTags(context),
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          label: Text(
+            '+$count',
+            style: const TextStyle(fontSize: 10).copyWith(
+              color: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.color
+                  ?.withOpacity(0.8),
+            ),
           ),
-        ),
-        padding: EdgeInsets.zero,
-        backgroundColor:
-            Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          padding: EdgeInsets.zero,
+          backgroundColor:
+              Theme.of(context).colorScheme.secondary.withOpacity(0.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );

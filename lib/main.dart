@@ -90,20 +90,12 @@ class WrapperApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final providerScope = ProviderScope(
+    return ProviderScope(
       observers: const [
         if (kDebugMode && DEBUG_RIVERPOD_LOGGER) ProviderLogger(),
       ],
       child: child,
     );
-
-    if (DEBUG_ACCESSIBILITY) {
-      return AccessibilityTools(
-        child: providerScope,
-      );
-    }
-
-    return providerScope;
   }
 }
 
@@ -172,19 +164,27 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
     return MaterialApp.router(
       showSemanticsDebugger: DEBUG_SEMANTICS,
       title: 'Peer Support - My Life My Voice',
-      builder: (context, child) => stream_chat.StreamChat(
-        client: chatClient,
-        streamChatThemeData: chatTheme,
-        child: Stack(
-          children: [
-            MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-              child: child ?? const SizedBox(),
-            ),
-            const FocusHighlightOverlay(),
-          ],
-        ),
-      ),
+      builder: (context, child) {
+        Widget result = stream_chat.StreamChat(
+          client: chatClient,
+          streamChatThemeData: chatTheme,
+          child: Stack(
+            children: [
+              MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                child: child ?? const SizedBox(),
+              ),
+              const FocusHighlightOverlay(),
+            ],
+          ),
+        );
+
+        if (DEBUG_ACCESSIBILITY) {
+          result = AccessibilityTools(child: result);
+        }
+
+        return result;
+      },
       localizationsDelegates: localisationDelegates,
       supportedLocales: supportedLocales,
       theme: theme,

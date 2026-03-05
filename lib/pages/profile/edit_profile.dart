@@ -766,6 +766,7 @@ class EditProfileBio extends HookConsumerWidget {
       minLines: 3,
       onChanged: (value) => ref.read(userDraftProvider.notifier).set_bio(value),
       decoration: InputDecoration(
+        hintText: context.l10n.profile_bio_hinttext,
         border: outlineBorderStyle,
         enabledBorder: outlineBorderStyle,
         focusedBorder: outlineBorderStyle,
