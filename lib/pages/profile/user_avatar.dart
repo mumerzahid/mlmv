@@ -20,9 +20,9 @@ class UserAvatar extends ConsumerWidget {
     final defaultImage =
         Icon(Icons.face, size: size, color: userId.generateColor(brightness));
 
-    final picture = ref.watch(profilePictureProvider(userId)).value;
+    final pictureAsync = ref.watch(profilePictureProvider(userId));
+    final image = pictureAsync.valueOrNull?.getImage();
 
-    final image = picture?.getImage();
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: Colors.transparent,

@@ -564,6 +564,7 @@ class _NameTextField extends HookConsumerWidget {
       onChanged: (value) =>
           ref.read(userDraftProvider.notifier).set_name(value),
       decoration: InputDecoration(
+        labelText: context.l10n.profile_name,
         hintText: context.l10n.profile_name_hinttext,
         border: underlineBorderStyle,
         enabledBorder: underlineBorderStyle,
@@ -766,6 +767,7 @@ class EditProfileBio extends HookConsumerWidget {
       minLines: 3,
       onChanged: (value) => ref.read(userDraftProvider.notifier).set_bio(value),
       decoration: InputDecoration(
+        labelText: context.l10n.profile_about_me,
         hintText: context.l10n.profile_bio_hinttext,
         border: outlineBorderStyle,
         enabledBorder: outlineBorderStyle,

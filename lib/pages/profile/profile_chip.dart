@@ -155,6 +155,8 @@ class SupporterItemChild extends StatelessWidget {
                   Text(
                     user.name,
                     style: context.headlineStyle,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
                   if (user.tags.isNotEmpty)
                     SizeTransition(
@@ -250,20 +252,30 @@ class _UserDetailIconsWidget extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         if (user.location != null)
-          Row(
-            children: [
-              Semantics(
-                label: context.l10n.profile_location,
-                child: Text(user.location!.getLabel(context.l10n)),
-              ),
-              Icon(
-                AppTheme.location_icon,
-                color: context.theme.colorScheme.secondaryContainer,
-              ),
-            ],
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Semantics(
+                    label: context.l10n.profile_location,
+                    child: Text(
+                      user.location!.getLabel(context.l10n),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+                Icon(
+                  AppTheme.location_icon,
+                  color: context.theme.colorScheme.secondaryContainer,
+                ),
+              ],
+            ),
           ),
         if (user.is_verified)
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(context.l10n.verified),
               const Icon(AppTheme.qualification_icon),

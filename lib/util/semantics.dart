@@ -51,7 +51,18 @@ class ButtonSemantics extends StatelessWidget {
       ),
       child: Tooltip(
         message: label,
-        child: child,
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1.0,
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 48.0,
+              minHeight: 48.0,
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }

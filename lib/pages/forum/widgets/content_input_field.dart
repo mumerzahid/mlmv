@@ -91,6 +91,7 @@ class _ContentInputFieldState extends State<ContentInputField> {
                     focusNode: widget.focusNode,
                     controller: widget.controller,
                     decoration: InputDecoration(
+                      labelText: hintText,
                       hintText: hintText,
                       contentPadding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                       hoverColor: Colors.transparent,
@@ -148,6 +149,7 @@ class _ContentInputFieldState extends State<ContentInputField> {
                       alignment: Alignment.centerRight,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(88, 48),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
