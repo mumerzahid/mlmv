@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/plan_page.dart';
+import 'package:peer_support_mlmv/pages/emergency/text_scaler_widget.dart';
+import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
+import 'package:peer_support_mlmv/state/fontSizeMode.dart';
+
+import 'package:peer_support_mlmv/widgets/DefaultScaffold.dart';
+import 'package:peer_support_mlmv/util/theme.dart';
+import 'package:peer_support_mlmv/util/images.dart';
+
+class EmergencyModuleDashboard extends HookConsumerWidget {
+  const EmergencyModuleDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final tabController = useTabController(initialLength: 3);
+    useListenable(tabController);
+
+    final scalePoints = ref.watch(emergencyFontScaleProvider);
+    final fontSizeSetting =
+        ref.watch(fontSizeProvider).value ?? FontSizeSetting.system;
+
+    final baseScale = switch (fontSizeSetting) {
+      FontSizeSetting.large => 1.4,
+      _ => 1.0,
+    };
+
+    final textScaler = TextScaler.linear(baseScale + (scalePoints * 0.1));
+
+    Color getActiveColor(int index) {
+      return switch (index) {
+        0 => AppTheme.emergencyPlanColor, // Plan
+        1 => AppTheme.emergencyEmergencyColor, // Emergency
+        2 => AppTheme.emergencyHistoryColor, // History
+        _ => theme.colorScheme.primary,
+      };
+    }
+
+    final activeColor = getActiveColor(tabController.index);
+
+    Widget buildTab({required int index, required String assetPath, required String label,}) {
+      final isSelected = tabController.index == index;
+      final color = isSelected
+          ? getActiveColor(index)
+          : theme.colorScheme.onSurfaceVariant;
+
+      return Tab(
+        icon: SvgPicture.asset(
+          assetPath,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+          width: 24,
+          height: 24,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      );
+    }
+
+    return DefaultScaffold(
+      showNavigation: false,
+      Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  context.l10n.safety_link,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.emergencyPlanColor,
+                  ),
+                ),
+                const TextScalerWidget(),
+                ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(context.l10n.emergency_tab_emergency),
+                ),
+              ],
+            ),
+          ),
+          TabBar(
+            controller: tabController,
+            indicatorColor: activeColor,
+            indicatorSize: TabBarIndicatorSize.tab,
+            tabs: [
+              buildTab(
+                index: 0,
+                assetPath: AppImages.planImage,
+                label: context.l10n.emergency_tab_plan,
+              ),
+              buildTab(
+                index: 1,
+                assetPath: AppImages.emergencyImage,
+                label: context.l10n.emergency_tab_emergency,
+              ),
+              buildTab(
+                index: 2,
+                assetPath: AppImages.historyImage,
+                label: context.l10n.emergency_tab_history,
+              ),
+            ],
+          ),
+          Expanded(
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+              child: TabBarView(
+                controller: tabController,
+                children: const [
+                  PlanPage(), // Shown in Plan tab
+                  Center(child: Placeholder()), // Emergency tab placeholder
+                  Center(child: Placeholder()), // History tab placeholder
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

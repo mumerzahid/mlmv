@@ -66,9 +66,16 @@ enum NavigationItem {
 }
 
 class DefaultScaffold extends HookConsumerWidget {
-  const DefaultScaffold(this.bodyWidget, {super.key});
+  const DefaultScaffold(
+    this.bodyWidget, {
+    super.key,
+    this.showNavigation = true,
+    this.appBar,
+  });
 
   final Widget bodyWidget;
+  final bool showNavigation;
+  final PreferredSizeWidget? appBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -149,6 +156,7 @@ class DefaultScaffold extends HookConsumerWidget {
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Scaffold(
+        appBar: appBar,
         body: Stack(
           children: [
             Row(
@@ -171,13 +179,13 @@ class DefaultScaffold extends HookConsumerWidget {
               ),
           ],
         ),
-        floatingActionButton: showFab
+        floatingActionButton: showNavigation && showFab
             ? MainPageScaffoldFab(
                 selectedNavigation: selectedNavigation,
               )
             : null,
         // floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-        bottomNavigationBar: showRail
+        bottomNavigationBar: !showNavigation || showRail
             ? null
             : FocusTraversalOrder(
                 order: navFocusOrder,
