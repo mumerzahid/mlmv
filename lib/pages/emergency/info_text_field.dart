@@ -5,6 +5,8 @@ class InfoTextField extends StatelessWidget {
   final String label;
   final String hint;
   final TextEditingController controller;
+  final void Function(String)? onChanged;
+  final String? Function(String?)? validator;
 
   const InfoTextField({
     super.key,
@@ -12,6 +14,8 @@ class InfoTextField extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.controller,
+    this.onChanged,
+    this.validator,
   });
 
   @override
@@ -35,9 +39,11 @@ class InfoTextField extends StatelessWidget {
           ],
           Semantics(
             label: label,
-            child: TextField(
+            child: TextFormField(
               controller: controller,
               textInputAction: textInputAction,
+              onChanged: onChanged,
+              validator: validator,
               decoration: InputDecoration(
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),

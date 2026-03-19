@@ -17,15 +17,23 @@ class ContactForm extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formKey = useMemoized(() => GlobalKey<FormState>());
     final nameController = useTextEditingController();
     final emailController = useTextEditingController();
     final phoneController = useTextEditingController();
     final relationController = useTextEditingController();
 
-    return Column(
-      children: [
-        InfoTextField(label: "", hint: "Name", controller: nameController),
-        if (showRelationField)
+    return Form(
+      key: formKey,
+      child: Column(
+        children: [
+          InfoTextField(
+            label: "", 
+            hint: "Name", 
+            controller: nameController,
+            validator: (String? val) => (val == null || val.isEmpty) ? "Name is required" : null,
+          ),
+          if (showRelationField)
           InfoSelectField(
             label: "",
             hint: "Contact Type",
@@ -35,7 +43,9 @@ class ContactForm extends HookWidget {
             controller: relationController,
           ),
         InfoTextField(label: "", hint: "Email", controller: emailController),
-        InfoTextField(label: "", hint: "Phone", controller: phoneController),
+        InfoTextField(label: "", hint: "Phone", controller: phoneController,
+          validator: (String? val) => (val == null || val.isEmpty) ? "Phone is required" : null,
+        ),
         if (onCancel != null || onSave != null) ...[
           const SizedBox(height: 16),
           Row(
@@ -50,16 +60,18 @@ class ContactForm extends HookWidget {
               if (onSave != null)
                 ElevatedButton(
                   onPressed: () {
-                    onSave!({
-                      'name': nameController.text,
-                      'relation': relationController.text,
-                      'email': emailController.text,
-                      'phone': phoneController.text,
-                    });
-                    nameController.clear();
-                    relationController.clear();
-                    emailController.clear();
-                    phoneController.clear();
+                    if (formKey.currentState!.validate()) {
+                      onSave!({
+                        'name': nameController.text,
+                        'relation': relationController.text,
+                        'email': emailController.text,
+                        'phone': phoneController.text,
+                      });
+                      nameController.clear();
+                      relationController.clear();
+                      emailController.clear();
+                      phoneController.clear();
+                    }
                   },
                   child: const Text('Save and add another'),
                 ),
@@ -67,6 +79,7 @@ class ContactForm extends HookWidget {
           ),
         ],
       ],
-    );
+    ),
+  );
   }
 }
