@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/confirm_and_sync_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/additional_details_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/basic_medical_snapshot_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/communication_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/confirm_and_sync_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/emergency_contacts_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/evacuation_planning_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/food_water_supplies_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/living_situation_utilities_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/personal_care_support_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/pets_assistance_animals_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/power_equipment_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/primary_info_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/support_accessibility_section.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/primary_info_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/support_accessibility_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/additional_details_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/basic_medical_snapshot_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/power_equipment_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/personal_care_support_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/communication_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/living_situation_utilities_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/food_water_supplies_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/evacuation_planning_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/pets_assistance_animals_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/emergency_contacts_section.dart';
 
 class PlanPage extends HookWidget {
   const PlanPage({super.key});
@@ -57,7 +57,6 @@ class PlanPage extends HookWidget {
           const BasicMedicalSnapshotSection(),
           const SizedBox(height: 16),
 
-          /// Power & Equipment
           /// Power & Equipment
           const PowerEquipmentSection(),
           const SizedBox(height: 16),

@@ -11,6 +11,12 @@ class EmergencyPlanState extends Notifier<EmergencyPlan> {
     state = update(state);
   }
 
+  void selectIncident({required String incident}) {
+    state = state.copyWith(
+      selectedIncident: state.selectedIncident == incident ? '' : incident,
+    );
+  }
+
   void addContact(EmergencyContact contact) {
     state = state.copyWith(
       contacts: [...state.contacts, contact],

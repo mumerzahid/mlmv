@@ -107,6 +107,9 @@ class EmergencyPlan {
   // Contacts
   final List<EmergencyContact> contacts;
 
+  // Incident Type
+  final String selectedIncident;
+
   const EmergencyPlan({
     this.fullName = '',
     this.preferredName = '',
@@ -150,6 +153,7 @@ class EmergencyPlan {
     this.petCareProvider = '',
     this.petTransport = '',
     this.contacts = const [],
+    this.selectedIncident = '',
   });
 
   EmergencyPlan copyWith({
@@ -195,6 +199,7 @@ class EmergencyPlan {
     String? petCareProvider,
     String? petTransport,
     List<EmergencyContact>? contacts,
+    String? selectedIncident,
   }) {
     return EmergencyPlan(
       fullName: fullName ?? this.fullName,
@@ -239,6 +244,7 @@ class EmergencyPlan {
       petCareProvider: petCareProvider ?? this.petCareProvider,
       petTransport: petTransport ?? this.petTransport,
       contacts: contacts ?? this.contacts,
+      selectedIncident: selectedIncident ?? this.selectedIncident,
     );
   }
 
@@ -285,6 +291,7 @@ class EmergencyPlan {
         'petCareProvider': petCareProvider,
         'petTransport': petTransport,
         'contacts': contacts.map((c) => c.toJson()).toList(),
+        'selectedIncident': selectedIncident,
       };
 
   factory EmergencyPlan.fromJson(Map<String, dynamic> json) => EmergencyPlan(
@@ -329,6 +336,7 @@ class EmergencyPlan {
         petSupplies: json['petSupplies'] as String? ?? '',
         petCareProvider: json['petCareProvider'] as String? ?? '',
         petTransport: json['petTransport'] as String? ?? '',
+        selectedIncident: json['selectedIncident'] as String? ?? '',
         contacts: (json['contacts'] as List<dynamic>?)
                 ?.map((e) => EmergencyContact.fromJson(e as Map<String, dynamic>))
                 .toList() ??

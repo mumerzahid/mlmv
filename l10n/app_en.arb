@@ -584,6 +584,9 @@
         }
       }
     },
+    "emergency_i_need_help": "I Need Help",
+    "declare_emergency_now": "DECLARE EMERGENCY NOW",
+    "select_type_above_to_see_advice": "Select a type above to see advice.",
     "change_to_light_mode": "Change to Light Mode",
     "change_to_dark_mode": "Change to Dark Mode",
     "decrease_font_size": "Decrease font size",

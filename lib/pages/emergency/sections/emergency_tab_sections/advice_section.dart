@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/widgets/common_card.dart';
+import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
+
+class AdviceSection extends ConsumerWidget {
+  const AdviceSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedIncident = ref.watch(
+      emergencyPlanStateProvider.select((s) => s.selectedIncident),
+    );
+    return selectedIncident.isNotEmpty
+        ? CommonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Showing advice for $selectedIncident",
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.maxFinite,
+                  child: CommonElevatedButton(
+                    label: context.l10n.declare_emergency_now,
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    borderRadius: 12,
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
+          )
+        : Center(
+          child: Text(
+              context.l10n.select_type_above_to_see_advice,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        );
+  }
+}

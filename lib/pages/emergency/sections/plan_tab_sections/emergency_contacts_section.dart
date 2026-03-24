@@ -7,6 +7,7 @@ import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_card.dart';
+import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 
 class EmergencyContactsSection extends HookConsumerWidget {
   const EmergencyContactsSection({super.key});
@@ -31,18 +32,14 @@ class EmergencyContactsSection extends HookConsumerWidget {
                     ),
               ),
               if (!isAddingContact.value)
-                ElevatedButton(
+                CommonElevatedButton(
+                  label: context.l10n.emergency_contact_add_button,
+                  backgroundColor: AppTheme.emergencyPlanColor,
+                  foregroundColor: Colors.black,
+                  borderRadius: 12,
                   onPressed: () {
                     isAddingContact.value = true;
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.emergencyPlanColor,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(context.l10n.emergency_contact_add_button),
                 ),
             ],
           ),
@@ -52,12 +49,15 @@ class EmergencyContactsSection extends HookConsumerWidget {
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(contact.name),
-                subtitle: Text('${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}'),
+                subtitle: Text(
+                    '${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}'),
                 trailing: IconButton(
                   tooltip: context.l10n.emergency_contact_delete_tooltip,
                   icon: const Icon(Icons.delete, color: Colors.red),
                   onPressed: () {
-                    ref.read(emergencyPlanStateProvider.notifier).removeContact(contact);
+                    ref
+                        .read(emergencyPlanStateProvider.notifier)
+                        .removeContact(contact);
                   },
                 ),
               );
@@ -76,7 +76,9 @@ class EmergencyContactsSection extends HookConsumerWidget {
                   email: contactMap['email'] ?? '',
                   phone: contactMap['phone'] ?? '',
                 );
-                ref.read(emergencyPlanStateProvider.notifier).addContact(newContact);
+                ref
+                    .read(emergencyPlanStateProvider.notifier)
+                    .addContact(newContact);
                 // Keep the form open for 'Save and add another'
               },
             ),
