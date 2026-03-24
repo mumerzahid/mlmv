@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/state/themeMode.dart';
 import 'package:peer_support_mlmv/util/images.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
@@ -29,11 +30,11 @@ class EmergencyThemeChangeWidget extends HookConsumerWidget {
           };
           ref.read(themeProvider.notifier).setThemeMode(newSetting);
         },
-        tooltip: isDarkMode ? "Change to Light Mode" : "Change to Dark Mode",
+        tooltip: isDarkMode ? context.l10n.change_to_light_mode : context.l10n.change_to_dark_mode,
         icon: SvgPicture.asset(
           isDarkMode ? AppImages.sunIcon : AppImages.moonIcon,
           semanticsLabel:
-              isDarkMode ? "Change to Light Mode" : "Change to Dark Mode",
+              isDarkMode ? context.l10n.change_to_light_mode : context.l10n.change_to_dark_mode,
         ),
       ),
     );

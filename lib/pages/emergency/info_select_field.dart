@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 
 class InfoSelectField extends StatelessWidget {
   final String label;
@@ -40,7 +41,7 @@ class InfoSelectField extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           Semantics(
-            label: 'Select $label',
+            label: context.l10n.emergency_select_label(label),
             button: true,
             child: InkWell(
               onTap: () => _showOptionPicker(context),

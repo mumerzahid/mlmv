@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/contact_form.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
@@ -24,7 +25,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Emergency Contacts",
+                context.l10n.emergency_contacts_title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -41,7 +42,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text("Add Contact"),
+                  child: Text(context.l10n.emergency_contact_add_button),
                 ),
             ],
           ),
@@ -53,7 +54,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                 title: Text(contact.name),
                 subtitle: Text('${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}'),
                 trailing: IconButton(
-                  tooltip: "Delete Contact",
+                  tooltip: context.l10n.emergency_contact_delete_tooltip,
                   icon: const Icon(Icons.delete, color: Colors.red),
                   onPressed: () {
                     ref.read(emergencyPlanStateProvider.notifier).removeContact(contact);

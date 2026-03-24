@@ -556,5 +556,36 @@
     "emergency_plan_pet_care_provider_label": "Who can care for your animal if you cannot?",
     "emergency_plan_pet_care_provider_hint": "e.g. Local vet or neighbor Lily",
     "emergency_plan_pet_transport_label": "How will you transport your animal during evacuation?",
-    "emergency_plan_pet_transport_hint": "e.g. Pet carrier or harness in car"
+    "emergency_plan_pet_transport_hint": "e.g. Pet carrier or harness in car",
+    "emergency_contact_name_hint": "Name",
+    "emergency_contact_name_required": "Name is required",
+    "emergency_contact_type_hint": "Contact Type",
+    "emergency_contact_type_modal_title": "Select Contact Type",
+    "emergency_contact_type_friend": "Friend",
+    "emergency_contact_type_family": "Family",
+    "emergency_contact_type_partner": "Partner",
+    "emergency_contact_type_neighbour": "Neighbour",
+    "emergency_contact_type_caregiver": "Caregiver",
+    "emergency_contact_type_colleague": "Colleague",
+    "emergency_contact_type_other": "Other",
+    "emergency_contact_email_hint": "Email",
+    "emergency_contact_phone_hint": "Phone",
+    "emergency_contact_phone_required": "Phone is required",
+    "emergency_contact_save_add_another": "Save and add another",
+    "emergency_plan_confirm_sync": "CONFIRM & SYNC ALL DATA",
+    "emergency_contacts_title": "Emergency Contacts",
+    "emergency_contact_add_button": "Add Contact",
+    "emergency_contact_delete_tooltip": "Delete Contact",
+    "emergency_select_label": "Select {label}",
+    "@emergency_select_label": {
+      "placeholders": {
+        "label": {
+          "type": "String"
+        }
+      }
+    },
+    "change_to_light_mode": "Change to Light Mode",
+    "change_to_dark_mode": "Change to Dark Mode",
+    "decrease_font_size": "Decrease font size",
+    "increase_font_size": "Increase font size"
 }

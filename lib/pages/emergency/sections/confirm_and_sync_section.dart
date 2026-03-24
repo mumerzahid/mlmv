@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 
 class ConfirmAndSyncSection extends StatelessWidget {
@@ -17,7 +18,7 @@ class ConfirmAndSyncSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: const Text("CONFIRM & SYNC ALL DATA"),
+        child: Text(context.l10n.emergency_plan_confirm_sync),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_select_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_text_field.dart';
 
@@ -23,28 +24,45 @@ class ContactForm extends HookWidget {
     final phoneController = useTextEditingController();
     final relationController = useTextEditingController();
 
+    final contactTypeOptions = [
+      context.l10n.emergency_contact_type_friend,
+      context.l10n.emergency_contact_type_family,
+      context.l10n.emergency_contact_type_partner,
+      context.l10n.emergency_contact_type_neighbour,
+      context.l10n.emergency_contact_type_caregiver,
+      context.l10n.emergency_contact_type_colleague,
+      context.l10n.emergency_contact_type_other,
+    ];
+
     return Form(
       key: formKey,
       child: Column(
         children: [
           InfoTextField(
             label: "", 
-            hint: "Name", 
+            hint: context.l10n.emergency_contact_name_hint, 
             controller: nameController,
-            validator: (String? val) => (val == null || val.isEmpty) ? "Name is required" : null,
+            validator: (String? val) => (val == null || val.isEmpty) ? context.l10n.emergency_contact_name_required : null,
           ),
           if (showRelationField)
           InfoSelectField(
             label: "",
-            hint: "Contact Type",
-            modalTitle: "Select Contact Type",
-            options: const ["Friend", "Family", "Partner", "Neighbour", "Caregiver", "Colleague", "Other"],
+            hint: context.l10n.emergency_contact_type_hint,
+            modalTitle: context.l10n.emergency_contact_type_modal_title,
+            options: contactTypeOptions,
             onChanged: (String val) => relationController.text = val,
             controller: relationController,
           ),
-        InfoTextField(label: "", hint: "Email", controller: emailController),
-        InfoTextField(label: "", hint: "Phone", controller: phoneController,
-          validator: (String? val) => (val == null || val.isEmpty) ? "Phone is required" : null,
+        InfoTextField(
+          label: "", 
+          hint: context.l10n.emergency_contact_email_hint, 
+          controller: emailController,
+        ),
+        InfoTextField(
+          label: "", 
+          hint: context.l10n.emergency_contact_phone_hint, 
+          controller: phoneController,
+          validator: (String? val) => (val == null || val.isEmpty) ? context.l10n.emergency_contact_phone_required : null,
         ),
         if (onCancel != null || onSave != null) ...[
           const SizedBox(height: 16),
@@ -54,7 +72,7 @@ class ContactForm extends HookWidget {
               if (onCancel != null)
                 TextButton(
                   onPressed: onCancel,
-                  child: const Text('Cancel'),
+                  child: Text(context.l10n.cancel),
                 ),
               if (onCancel != null && onSave != null) const SizedBox(width: 8),
               if (onSave != null)
@@ -73,7 +91,7 @@ class ContactForm extends HookWidget {
                       phoneController.clear();
                     }
                   },
-                  child: const Text('Save and add another'),
+                  child: Text(context.l10n.emergency_contact_save_add_another),
                 ),
             ],
           ),

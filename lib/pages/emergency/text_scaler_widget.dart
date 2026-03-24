@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
 import 'package:peer_support_mlmv/util/images.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
@@ -29,7 +30,7 @@ class TextScalerWidget extends HookConsumerWidget {
                 : null,
             icon: SvgPicture.asset(
               AppImages.minimizeIcon,
-              semanticsLabel: 'Decrease font size',
+              semanticsLabel: context.l10n.decrease_font_size,
               colorFilter: ColorFilter.mode(
                 scalePoints > -1 ? color : color.withValues(alpha: 0.3),
                 BlendMode.srcIn,
@@ -38,7 +39,7 @@ class TextScalerWidget extends HookConsumerWidget {
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
-            tooltip: 'Decrease font size',
+            tooltip: context.l10n.decrease_font_size,
           ),
           const SizedBox(width: 12),
           Text(
@@ -55,7 +56,7 @@ class TextScalerWidget extends HookConsumerWidget {
                 : null,
             icon: SvgPicture.asset(
               AppImages.increaseIcon,
-              semanticsLabel: 'Increase font size',
+              semanticsLabel: context.l10n.increase_font_size,
               colorFilter: ColorFilter.mode(
                 scalePoints < 2 ? color : color.withValues(alpha: 0.3),
                 BlendMode.srcIn,
@@ -64,7 +65,7 @@ class TextScalerWidget extends HookConsumerWidget {
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
-            tooltip: 'Increase font size',
+            tooltip: context.l10n.increase_font_size,
           ),
         ],
       ),
