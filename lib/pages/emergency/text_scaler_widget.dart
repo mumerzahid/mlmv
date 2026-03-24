@@ -16,7 +16,6 @@ class TextScalerWidget extends HookConsumerWidget {
     final color = theme.colorScheme.onSurface;
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 11),
       decoration: BoxDecoration(
         color: isDarkMode ? AppTheme.textScalerBgDark : AppTheme.textScalerBgLight,
         borderRadius: BorderRadius.circular(10),

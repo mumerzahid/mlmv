@@ -3,6 +3,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/emergency_page.dart';
+import 'package:peer_support_mlmv/pages/emergency/emergency_theme_change_widget.dart';
 import 'package:peer_support_mlmv/pages/emergency/plan_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/text_scaler_widget.dart';
 import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
@@ -83,6 +85,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
                   ),
                 ),
                 const TextScalerWidget(),
+                const EmergencyThemeChangeWidget(),
                 ElevatedButton(
                   onPressed: () {},
                   style: ElevatedButton.styleFrom(
@@ -125,8 +128,8 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
               child: TabBarView(
                 controller: tabController,
                 children: const [
-                  PlanPage(), // Shown in Plan tab
-                  Center(child: Placeholder()), // Emergency tab placeholder
+                  PlanPage(),
+                  EmergencyPage(),
                   Center(child: Placeholder()), // History tab placeholder
                 ],
               ),

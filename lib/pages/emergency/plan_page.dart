@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/confirm_and_sync_section.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/primary_info_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/support_accessibility_section.dart';
@@ -87,6 +88,11 @@ class PlanPage extends HookWidget {
 
           /// Emergency Contacts
           const EmergencyContactsSection(),
+          const SizedBox(height: 16),
+
+          /// Confirm Button
+          const ConfirmAndSyncSection(),
+          const SizedBox(height: 16),
         ],
       ),
     );

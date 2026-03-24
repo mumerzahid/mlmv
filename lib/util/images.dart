@@ -9,4 +9,7 @@ class AppImages {
 
   static const String minimizeIcon = 'assets/minimize.svg';
   static const String increaseIcon = 'assets/increase.svg';
+
+  static const String moonIcon = 'assets/moon.svg';
+  static const String sunIcon = 'assets/sun.svg';
 }

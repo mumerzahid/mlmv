@@ -38,7 +38,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                     backgroundColor: AppTheme.emergencyPlanColor,
                     foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: const Text("Add Contact"),
@@ -53,6 +53,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                 title: Text(contact.name),
                 subtitle: Text('${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}'),
                 trailing: IconButton(
+                  tooltip: "Delete Contact",
                   icon: const Icon(Icons.delete, color: Colors.red),
                   onPressed: () {
                     ref.read(emergencyPlanStateProvider.notifier).removeContact(contact);
