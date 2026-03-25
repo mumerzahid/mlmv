@@ -36,6 +36,11 @@ enum NavigationItem {
     Icons.forum_outlined,
     NamedRoute.forum,
   ),
+  Emergency(
+    Icons.emergency,
+    Icons.emergency_outlined,
+    NamedRoute.emergency,
+  ),
   MyChats(
     Icons.chat_bubble,
     Icons.chat_bubble_outline,
@@ -60,6 +65,7 @@ enum NavigationItem {
   String getLabel(AppLocalizations l10n) => switch (this) {
         Supporters => l10n.supporters,
         Forum => l10n.forum,
+    Emergency => l10n.support_emergency,
         MyChats => l10n.my_chats,
         MyProfile => l10n.my_profile,
       };

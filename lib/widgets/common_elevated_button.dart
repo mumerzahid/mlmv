@@ -6,6 +6,8 @@ class CommonElevatedButton extends StatelessWidget {
   final Color foregroundColor;
   final double borderRadius;
   final VoidCallback onPressed;
+  final double horizontalPadding;
+  final double verticalPadding;
 
   const CommonElevatedButton({
     super.key,
@@ -14,6 +16,8 @@ class CommonElevatedButton extends StatelessWidget {
     required this.foregroundColor,
     required this.borderRadius,
     required this.onPressed,
+    this.horizontalPadding = 16,
+    this.verticalPadding = 12,
   });
 
   @override
@@ -21,6 +25,7 @@ class CommonElevatedButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
         backgroundColor: backgroundColor,
         foregroundColor: foregroundColor,
         shape: RoundedRectangleBorder(

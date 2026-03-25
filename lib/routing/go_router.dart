@@ -212,10 +212,9 @@ final router = GoRouter(
             ),
           ],
         ),
-        GoRoute(
+        NamedRoute.emergency.build(
           path: 'emergency',
-          name: NamedRoute.emergency.name,
-          builder: (context, state) => const BgContainer(EmergencyModuleDashboard()),
+          builder: (context, state) => const EmergencyModuleDashboard(),
         ),
       ],
     ),

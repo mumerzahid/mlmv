@@ -12,4 +12,6 @@ class AppImages {
 
   static const String moonIcon = 'assets/moon.svg';
   static const String sunIcon = 'assets/sun.svg';
+
+  static const String incidentLogEmptyIcon = 'assets/incident_log_empty_icon.svg';
 }

@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/emergency_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/emergency_theme_change_widget.dart';
+import 'package:peer_support_mlmv/pages/emergency/tabs/history_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/plan_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/text_scaler_widget.dart';
 import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
@@ -130,7 +131,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
                 children: const [
                   PlanPage(),
                   EmergencyPage(),
-                  Center(child: Placeholder()), // History tab placeholder
+                  HistoryPage(),
                 ],
               ),
             ),

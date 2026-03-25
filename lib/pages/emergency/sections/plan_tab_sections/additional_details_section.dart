@@ -3,7 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_card.dart';
-import 'package:peer_support_mlmv/pages/emergency/info_text_field.dart';
+import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 
 class AdditionalDetailsSection extends HookConsumerWidget {
@@ -22,35 +22,35 @@ class AdditionalDetailsSection extends HookConsumerWidget {
     return InfoCard(
       title: context.l10n.emergency_plan_additional_details_title,
       children: [
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_power_dependency_label,
           hint: context.l10n.emergency_plan_power_dependency_hint,
           controller: powerDependencyController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(powerDependency: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_home_entry_label,
           hint: context.l10n.emergency_plan_home_entry_hint,
           controller: homeEntryController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(homeEntry: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_sensory_sensitivities_label,
           hint: context.l10n.emergency_plan_sensory_sensitivities_hint,
           controller: sensorySensitivitiesController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(sensorySensitivities: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_preferred_language_label,
           hint: context.l10n.emergency_plan_preferred_language_hint,
           controller: preferredLanguageController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(preferredLanguage: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_emergency_contacts_access_label,
           hint: context.l10n.emergency_plan_emergency_contacts_access_hint,
           controller: emergencyContactsAccessController,

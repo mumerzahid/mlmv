@@ -5,7 +5,7 @@ import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_card.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_select_field.dart';
-import 'package:peer_support_mlmv/pages/emergency/info_text_field.dart';
+import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 
 class PrimaryInfoSection extends HookConsumerWidget {
@@ -23,14 +23,14 @@ class PrimaryInfoSection extends HookConsumerWidget {
     return InfoCard(
       title: context.l10n.emergency_plan_primary_info_title,
       children: [
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_full_name_label,
           hint: context.l10n.emergency_plan_full_name_hint,
           controller: fullNameController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(fullName: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_preferred_name_label,
           hint: context.l10n.emergency_plan_preferred_name_hint,
           controller: preferredNameController,

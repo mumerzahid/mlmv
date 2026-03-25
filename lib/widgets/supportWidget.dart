@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/routing/go_router.dart';
-import 'package:peer_support_mlmv/util/router.dart';
 import 'package:peer_support_mlmv/widgets/feedbackDialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -118,24 +116,6 @@ class SupportButton extends StatelessWidget {
                 const SizedBox(width: 16),
                 Text(
                   context.l10n.feedback,
-                ),
-              ],
-            ),
-          ),
-        ),
-        PopupMenuItem<Widget>(
-          onTap: () {
-            context.pushTyped(NamedRoute.emergency);
-          },
-          child: Semantics(
-            label: context.l10n.support_emergency,
-            onTapHint: context.l10n.support_emergency_semantics,
-            child: Row(
-              children: [
-                const Icon(Icons.emergency),
-                const SizedBox(width: 16),
-                Text(
-                  context.l10n.support_emergency,
                 ),
               ],
             ),

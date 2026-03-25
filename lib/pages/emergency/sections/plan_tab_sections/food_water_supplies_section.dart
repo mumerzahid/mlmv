@@ -3,7 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_card.dart';
-import 'package:peer_support_mlmv/pages/emergency/info_text_field.dart';
+import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 
 class FoodWaterSuppliesSection extends HookConsumerWidget {
@@ -20,21 +20,21 @@ class FoodWaterSuppliesSection extends HookConsumerWidget {
     return InfoCard(
       title: context.l10n.emergency_plan_food_water_supplies_title,
       children: [
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_food_supply_label,
           hint: context.l10n.emergency_plan_food_supply_hint,
           controller: foodSupplyController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(foodSupply: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_water_supply_label,
           hint: context.l10n.emergency_plan_water_supply_hint,
           controller: waterSupplyController,
           onChanged: (val) => ref.read(emergencyPlanStateProvider.notifier).updateField((p) => p.copyWith(waterSupply: val)),
           textInputAction: TextInputAction.next,
         ),
-        InfoTextField(
+        CommonTextField(
           label: context.l10n.emergency_plan_dietary_needs_label,
           hint: context.l10n.emergency_plan_dietary_needs_hint,
           controller: dietaryNeedsController,

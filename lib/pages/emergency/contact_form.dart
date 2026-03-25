@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_select_field.dart';
-import 'package:peer_support_mlmv/pages/emergency/info_text_field.dart';
+import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 
 class ContactForm extends HookWidget {
   final bool showRelationField;
@@ -38,7 +38,7 @@ class ContactForm extends HookWidget {
       key: formKey,
       child: Column(
         children: [
-          InfoTextField(
+          CommonTextField(
             label: "", 
             hint: context.l10n.emergency_contact_name_hint, 
             controller: nameController,
@@ -53,12 +53,12 @@ class ContactForm extends HookWidget {
             onChanged: (String val) => relationController.text = val,
             controller: relationController,
           ),
-        InfoTextField(
+        CommonTextField(
           label: "", 
           hint: context.l10n.emergency_contact_email_hint, 
           controller: emailController,
         ),
-        InfoTextField(
+        CommonTextField(
           label: "", 
           hint: context.l10n.emergency_contact_phone_hint, 
           controller: phoneController,

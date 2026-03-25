@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class InfoTextField extends StatelessWidget {
+class CommonTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final String label;
   final String hint;
@@ -8,7 +8,7 @@ class InfoTextField extends StatelessWidget {
   final void Function(String)? onChanged;
   final String? Function(String?)? validator;
 
-  const InfoTextField({
+  const CommonTextField({
     super.key,
     this.textInputAction = TextInputAction.done,
     required this.label,
