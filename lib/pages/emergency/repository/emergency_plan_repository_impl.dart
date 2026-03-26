@@ -98,10 +98,8 @@ class EmergencyPlanRepositoryImpl implements EmergencyPlanRepository {
   @override
   Future<void> saveToLocal(String userId, EmergencyPlan plan) async {
     final box = await _getBox();
-    
-    // Normalize to primitive types (Maps/Lists/Strings/etc) recursively.
-    // This is the most robust way to avoid Hive "unknown type" errors for nested Freezed objects
-    // without having to manually register Hive adapters for everything.
+
+    // to avoid Hive "unknown type" errors for nested Freezed objects
     final data = jsonDecode(jsonEncode(plan.toJson()));
     
     print('DEBUG: Hive Save - User: $userId, Contacts: ${plan.contacts.length}');
