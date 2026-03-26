@@ -111,6 +111,7 @@ dev_dependencies:
 
   riverpod_lint: ^2.6.3
   freezed: ^2.5.2
+  json_serializable: ^6.7.1
   sentry_dart_plugin: ^3.0.0
 
 

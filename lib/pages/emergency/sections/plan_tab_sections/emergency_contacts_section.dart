@@ -15,8 +15,12 @@ class EmergencyContactsSection extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isAddingContact = useState(false);
-    final emergencyPlan = ref.watch(emergencyPlanStateProvider);
+    final editingIndex = useState<int?>(null);
+    final uiState = ref.watch(emergencyPlanStateProvider);
+    final emergencyPlan = uiState.plan;
     final emergencyContacts = emergencyPlan.contacts;
+
+
 
     return CommonCard(
       child: Column(
@@ -39,29 +43,76 @@ class EmergencyContactsSection extends HookConsumerWidget {
                   borderRadius: 12,
                   onPressed: () {
                     isAddingContact.value = true;
+                    editingIndex.value = null;
                   },
                 ),
+
             ],
           ),
           if (emergencyContacts.isNotEmpty) ...[
             const SizedBox(height: 16),
-            ...emergencyContacts.map((contact) {
+            ...emergencyContacts.asMap().entries.map((entry) {
+              final index = entry.key;
+              final contact = entry.value;
+
+              if (editingIndex.value == index) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16.0),
+                  child: ContactForm(
+                    initialValues: {
+                      'name': contact.name,
+                      'relation': contact.relation,
+                      'email': contact.email,
+                      'phone': contact.phone,
+                    },
+                    onCancel: () => editingIndex.value = null,
+                    onSave: (contactMap) {
+                      final updatedContact = EmergencyContact(
+                        name: contactMap['name'] ?? '',
+                        relation: contactMap['relation'] ?? '',
+                        email: contactMap['email'] ?? '',
+                        phone: contactMap['phone'] ?? '',
+                      );
+                      ref
+                          .read(emergencyPlanStateProvider.notifier)
+                          .updateContact(index, updatedContact);
+                      editingIndex.value = null;
+                    },
+                  ),
+                );
+              }
+
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(contact.name),
                 subtitle: Text(
-                    '${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}'),
-                trailing: IconButton(
-                  tooltip: context.l10n.emergency_contact_delete_tooltip,
-                  icon: const Icon(Icons.delete, color: Colors.red),
-                  onPressed: () {
-                    ref
-                        .read(emergencyPlanStateProvider.notifier)
-                        .removeContact(contact);
-                  },
+                    '${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}',
+                ),
+
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit, color: Colors.blue),
+                      onPressed: () {
+                        editingIndex.value = index;
+                        isAddingContact.value = false;
+                      },
+                    ),
+                    IconButton(
+                      tooltip: context.l10n.emergency_contact_delete_tooltip,
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () {
+                        ref
+                            .read(emergencyPlanStateProvider.notifier)
+                            .removeContact(contact);
+                      },
+                    ),
+                  ],
                 ),
               );
             }),
+
           ],
           if (isAddingContact.value) ...[
             const SizedBox(height: 16),

@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_card.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 
+import 'package:peer_support_mlmv/util/UpdatingTextEditingControllerHook.dart';
+
 class PetsAssistanceAnimalsSection extends HookConsumerWidget {
   const PetsAssistanceAnimalsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final initialPlan = ref.read(emergencyPlanStateProvider);
+    final uiState = ref.watch(emergencyPlanStateProvider);
+    final emergencyPlan = uiState.plan;
     
-    final petsInfoController = useTextEditingController(text: initialPlan.petsInfo);
-    final petSuppliesController = useTextEditingController(text: initialPlan.petSupplies);
-    final petCareProviderController = useTextEditingController(text: initialPlan.petCareProvider);
-    final petTransportController = useTextEditingController(text: initialPlan.petTransport);
+    final petsInfoController = useUpdatingTextEditingController(emergencyPlan.petsInfo);
+    final petSuppliesController = useUpdatingTextEditingController(emergencyPlan.petSupplies);
+    final petCareProviderController = useUpdatingTextEditingController(emergencyPlan.petCareProvider);
+    final petTransportController = useUpdatingTextEditingController(emergencyPlan.petTransport);
+
 
     return InfoCard(
       title: context.l10n.emergency_plan_pets_assistance_animals_title,

@@ -214,8 +214,12 @@ final router = GoRouter(
         ),
         NamedRoute.emergency.build(
           path: 'emergency',
-          builder: (context, state) => const EmergencyModuleDashboard(),
+          builder: (context, state) => AuthRequiredWidget(
+            (context) => const EmergencyModuleDashboard(),
+            action: context.l10n.support_emergency,
+          ),
         ),
+
       ],
     ),
   ],

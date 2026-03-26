@@ -1,35 +1,145 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
+import 'package:peer_support_mlmv/state/auth.dart';
 
-class EmergencyPlanState extends Notifier<EmergencyPlan> {
+part 'emergency_plan_provider.freezed.dart';
+
+
+
+enum SyncStatus { idle, syncing, success, error }
+
+@freezed
+class EmergencyPlanUIState with _$EmergencyPlanUIState {
+  const factory EmergencyPlanUIState({
+    @Default(EmergencyPlan()) EmergencyPlan plan,
+    @Default(SyncStatus.idle) SyncStatus syncStatus,
+    @Default(true) bool isInitialLoading,
+  }) = _EmergencyPlanUIState;
+}
+
+
+class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
   @override
-  EmergencyPlan build() {
-    return const EmergencyPlan();
+  EmergencyPlanUIState build() {
+    // Watch the user ID. When it changes (login/logout), this build method 
+    // will re-run, effectively resetting the state and re-triggering data load.
+    final userIdAsync = ref.watch(currentUserIdProvider);
+    
+    // We only trigger the load if we have a user.
+    // If not, the UI will be blocked by AuthRequiredWidget anyway.
+    if (userIdAsync.hasValue && userIdAsync.value != null) {
+      _loadInitialData();
+    }
+
+    return const EmergencyPlanUIState();
+  }
+
+
+
+  Future<void> _loadInitialData() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    if (userId == null) return;
+
+    final repo = ref.read(emergencyPlanRepositoryProvider);
+    
+    // Help debug: Print current local state to console
+    await repo.debugPrintBox();
+
+
+    // 1. Load from Hive for immediate UI update
+    final localPlan = await repo.loadFromLocal(userId.value);
+    if (localPlan != null) {
+      state = state.copyWith(
+        plan: localPlan,
+        isInitialLoading: false,
+      );
+    } else {
+      state = state.copyWith(isInitialLoading: false);
+    }
+
+
+    // 2. Fetch from Supabase in background
+    final remotePlan = await repo.fetchFromRemote(userId.value);
+    if (remotePlan != null) {
+      state = state.copyWith(plan: remotePlan);
+      // Also update local cache
+      await repo.saveToLocal(userId.value, remotePlan);
+    }
   }
 
   void updateField(EmergencyPlan Function(EmergencyPlan) update) {
-    state = update(state);
+    state = state.copyWith(plan: update(state.plan));
+    _autoSave();
   }
+
+  Future<void> _autoSave() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    if (userId == null) return;
+
+    final repo = ref.read(emergencyPlanRepositoryProvider);
+    await repo.saveToLocal(userId.value, state.plan);
+  }
+
+  Future<void> syncAll() async {
+    state = state.copyWith(syncStatus: SyncStatus.syncing);
+
+    try {
+      final userId = await ref.read(currentUserIdProvider.future);
+      if (userId == null) throw Exception('User not authenticated');
+
+      final repo = ref.read(emergencyPlanRepositoryProvider);
+      await repo.saveToRemote(userId.value, state.plan);
+      
+      state = state.copyWith(syncStatus: SyncStatus.success);
+    } catch (e) {
+      state = state.copyWith(syncStatus: SyncStatus.error);
+    }
+  }
+
 
   void selectIncident({required String incident}) {
     state = state.copyWith(
-      selectedIncident: state.selectedIncident == incident ? '' : incident,
+      plan: state.plan.copyWith(
+        selectedIncident: state.plan.selectedIncident == incident ? '' : incident,
+      ),
     );
+    _autoSave();
   }
 
   void addContact(EmergencyContact contact) {
     state = state.copyWith(
-      contacts: [...state.contacts, contact],
+      plan: state.plan.copyWith(
+        contacts: [...state.plan.contacts, contact],
+      ),
     );
+    _autoSave();
   }
 
   void removeContact(EmergencyContact contact) {
     state = state.copyWith(
-      contacts: state.contacts.where((c) => c != contact).toList(),
+      plan: state.plan.copyWith(
+        contacts: state.plan.contacts.where((c) => c != contact).toList(),
+      ),
     );
+    _autoSave();
+  }
+
+  void updateContact(int index, EmergencyContact contact) {
+    final newContacts = [...state.plan.contacts];
+    newContacts[index] = contact;
+    state = state.copyWith(
+      plan: state.plan.copyWith(contacts: newContacts),
+    );
+    _autoSave();
   }
 }
 
-final emergencyPlanStateProvider = NotifierProvider<EmergencyPlanState, EmergencyPlan>(() {
-  return EmergencyPlanState();
-});
+final emergencyPlanStateProvider =
+    NotifierProvider<EmergencyPlanState, EmergencyPlanUIState>(
+  EmergencyPlanState.new,
+);
+
+
+

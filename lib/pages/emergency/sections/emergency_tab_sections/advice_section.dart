@@ -10,9 +10,8 @@ class AdviceSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedIncident = ref.watch(
-      emergencyPlanStateProvider.select((s) => s.selectedIncident),
-    );
+    final uiState = ref.watch(emergencyPlanStateProvider);
+    final selectedIncident = uiState.plan.selectedIncident;
     return selectedIncident.isNotEmpty
         ? CommonCard(
             child: Column(

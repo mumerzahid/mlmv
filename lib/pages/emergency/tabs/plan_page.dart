@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/additional_details_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/basic_medical_snapshot_section.dart';
@@ -16,11 +15,27 @@ import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/pri
 import 'package:peer_support_mlmv/pages/emergency/sections/plan_tab_sections/support_accessibility_section.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 
-class PlanPage extends HookWidget {
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+class PlanPage extends HookConsumerWidget {
   const PlanPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uiState = ref.watch(emergencyPlanStateProvider);
+    final syncStatus = uiState.syncStatus;
+
+    if (uiState.isInitialLoading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -35,11 +50,23 @@ class PlanPage extends HookWidget {
                   color: AppTheme.emergencyPlanColor,
                 ),
               ),
+              const SizedBox(width: 8),
+              if (syncStatus == SyncStatus.syncing)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (syncStatus == SyncStatus.success)
+                const Icon(Icons.check_circle, color: Colors.green, size: 16)
+              else if (syncStatus == SyncStatus.error)
+                const Icon(Icons.error, color: Colors.red, size: 16),
               const Spacer(),
               Text(context.l10n.sync_offline_guidance),
             ],
           ),
           const SizedBox(height: 16),
+
 
           /// Primary Info
           const PrimaryInfoSection(),

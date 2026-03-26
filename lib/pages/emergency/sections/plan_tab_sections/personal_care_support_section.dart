@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/info_card.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 
+import 'package:peer_support_mlmv/util/UpdatingTextEditingControllerHook.dart';
+
 class PersonalCareSupportSection extends HookConsumerWidget {
   const PersonalCareSupportSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final initialPlan = ref.read(emergencyPlanStateProvider);
+    final uiState = ref.watch(emergencyPlanStateProvider);
+    final emergencyPlan = uiState.plan;
     
-    final dailyActivitiesController = useTextEditingController(text: initialPlan.dailyActivities);
-    final criticalSupportsController = useTextEditingController(text: initialPlan.criticalSupports);
-    final supportProviderController = useTextEditingController(text: initialPlan.supportProvider);
-    final backupSupportPlanController = useTextEditingController(text: initialPlan.backupSupportPlan);
+    final dailyActivitiesController = useUpdatingTextEditingController(emergencyPlan.dailyActivities);
+    final criticalSupportsController = useUpdatingTextEditingController(emergencyPlan.criticalSupports);
+    final supportProviderController = useUpdatingTextEditingController(emergencyPlan.supportProvider);
+    final backupSupportPlanController = useUpdatingTextEditingController(emergencyPlan.backupSupportPlan);
+
 
     return InfoCard(
       title: context.l10n.emergency_plan_personal_care_support_title,
