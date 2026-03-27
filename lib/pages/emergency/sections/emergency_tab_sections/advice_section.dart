@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/routing/go_router.dart';
+import 'package:peer_support_mlmv/util/router.dart';
 import 'package:peer_support_mlmv/widgets/common_card.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 
@@ -29,7 +31,9 @@ class AdviceSection extends ConsumerWidget {
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
                     borderRadius: 12,
-                    onPressed: () {},
+                    onPressed: () {
+                      context.pushTyped(NamedRoute.declare_emergency);
+                    },
                   ),
                 ),
               ],
