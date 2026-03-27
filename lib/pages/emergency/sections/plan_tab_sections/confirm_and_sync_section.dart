@@ -31,19 +31,19 @@ class ConfirmAndSyncSection extends ConsumerWidget {
           ),
         ),
         if (syncStatus == SyncStatus.success)
-          const Padding(
+           Padding(
             padding: EdgeInsets.only(top: 8.0),
             child: Text(
-              'Sync successful',
+              context.l10n.emergency_sync_successful,
               style:
                   TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
             ),
           ),
         if (syncStatus == SyncStatus.error)
-          const Padding(
+           Padding(
             padding: EdgeInsets.only(top: 8.0),
             child: Text(
-              'Sync failed. Please try again.',
+              context.l10n.emergency_sync_failed,
               style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
             ),
           ),

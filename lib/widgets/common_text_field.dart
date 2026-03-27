@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class CommonTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
+  final TextInputType? keyboardType;
   final String label;
   final String hint;
   final TextEditingController controller;
@@ -11,6 +12,7 @@ class CommonTextField extends StatelessWidget {
   const CommonTextField({
     super.key,
     this.textInputAction = TextInputAction.done,
+    this.keyboardType = TextInputType.text,
     required this.label,
     required this.hint,
     required this.controller,
@@ -42,6 +44,7 @@ class CommonTextField extends StatelessWidget {
             child: TextFormField(
               controller: controller,
               textInputAction: textInputAction,
+              keyboardType: keyboardType,
               onChanged: onChanged,
               validator: validator,
               decoration: InputDecoration(

@@ -93,6 +93,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
+                      tooltip: "Edit emergency contact",
                       icon: const Icon(Icons.edit, color: Colors.blue),
                       onPressed: () {
                         editingIndex.value = index;

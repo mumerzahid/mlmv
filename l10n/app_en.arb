@@ -590,5 +590,50 @@
     "change_to_light_mode": "Change to Light Mode",
     "change_to_dark_mode": "Change to Dark Mode",
     "decrease_font_size": "Decrease font size",
-    "increase_font_size": "Increase font size"
+    "increase_font_size": "Increase font size",
+    "emergency_advice_title": "Showing advice for {incident}",
+    "@emergency_advice_title": {
+        "placeholders": {
+            "incident": {
+                "type": "String"
+            }
+        }
+    },
+    "emergency_incident_house_fire": "House Fire",
+    "emergency_incident_wildfire": "Wildfire",
+    "emergency_incident_flood": "Flood",
+    "emergency_incident_thunderstorm": "Thunderstorm",
+    "emergency_incident_tornado": "Tornado",
+    "emergency_incident_earthquake": "Earthquake",
+    "emergency_incident_tsunami": "Tsunami",
+    "emergency_incident_hacking": "Hacking",
+    "emergency_incident_heatwave": "Heatwave",
+    "emergency_incident_cold_exposure": "Cold Exposure",
+    "emergency_incident_power_outage": "Power Outage",
+    "emergency_incident_medical_emergency": "Medical Emergency",
+    "emergency_incident_threat": "Threat",
+    "emergency_incident_missing": "Missing",
+    "emergency_incident_other": "Other",
+    "emergency_chip_selected": "Selected",
+    "emergency_chip_tap_to_select": "Tap to select",
+    "emergency_add_update_hint": "Add an update...",
+    "emergency_send_button": "SEND",
+    "emergency_log_empty_title": "INCIDENT LOG EMPTY",
+    "emergency_history_log_title": "Incident History Log",
+    "emergency_no_history_yet": "No history yet",
+    "emergency_log_empty_icon_semantics": "Incident Log Empty Icon",
+    "emergency_incident_resolved_safe": "Incident Resolved: User marked as SAFE",
+    "emergency_incident_declared": "Incident Declared: {incident}",
+    "@emergency_incident_declared": {
+        "placeholders": {
+            "incident": {
+                "type": "String"
+            }
+        }
+    },
+    "emergency_incident_status_incident": "INCIDENT",
+    "emergency_incident_update_button": "UPDATE",
+    "emergency_i_am_safe_button": "I AM SAFE",
+    "emergency_sync_successful": "Sync successful",
+    "emergency_sync_failed": "Sync failed. Please try again."
 }

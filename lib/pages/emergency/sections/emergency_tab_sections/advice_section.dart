@@ -18,7 +18,7 @@ class AdviceSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Showing advice for $selectedIncident",
+                  context.l10n.emergency_advice_title(selectedIncident),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 16),

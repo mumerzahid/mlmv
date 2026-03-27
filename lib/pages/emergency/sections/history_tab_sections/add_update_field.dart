@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
@@ -25,7 +26,7 @@ class AddUpdateField extends StatelessWidget {
         Expanded(
           child: CommonTextField(
             label: "",
-            hint: "Add an update...",
+            hint: context.l10n.emergency_add_update_hint,
             controller: TextEditingController(),
           ),
         ),
@@ -35,7 +36,7 @@ class AddUpdateField extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           child: CommonElevatedButton(
             verticalPadding: 14,
-            label: "SEND",
+            label: context.l10n.emergency_send_button,
             backgroundColor: AppTheme.emergencyPlanColor,
             foregroundColor: Colors.black,
             borderRadius: 16,

@@ -51,6 +51,7 @@ class ContactForm extends HookWidget {
             validator: (String? val) => (val == null || val.isEmpty)
                 ? context.l10n.emergency_contact_name_required
                 : null,
+            textInputAction: TextInputAction.next,
           ),
           if (showRelationField)
             InfoSelectField(
@@ -65,6 +66,8 @@ class ContactForm extends HookWidget {
             label: "",
             hint: context.l10n.emergency_contact_email_hint,
             controller: emailController,
+            textInputAction: TextInputAction.next,
+            keyboardType: TextInputType.emailAddress,
           ),
           CommonTextField(
             label: "",

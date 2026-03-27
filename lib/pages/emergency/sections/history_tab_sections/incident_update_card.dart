@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/incident_selector_section.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 
@@ -22,20 +24,23 @@ class IncidentUpdateCard extends StatelessWidget {
           Column(
             children: [
               Text(
-                "INCIDENT",
+                context.l10n.emergency_incident_status_incident,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Colors.red,
                     ),
               ),
               const SizedBox(height: 8),
-              Text("House Fire", style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                  IncidentSelector.getLocalizedIncidentType(
+                      context, "House Fire"),
+                  style: Theme.of(context).textTheme.bodyMedium),
             ],
           ),
           Row(
             children: [
               CommonElevatedButton(
                 verticalPadding: 8,
-                label: "UPDATE",
+                label: context.l10n.emergency_incident_update_button,
                 backgroundColor: Color(0xff003366),
                 foregroundColor: Colors.white,
                 borderRadius: 12,
@@ -44,7 +49,7 @@ class IncidentUpdateCard extends StatelessWidget {
               const SizedBox(width: 8),
               CommonElevatedButton(
                 verticalPadding: 8,
-                label: "I AM SAFE",
+                label: context.l10n.emergency_i_am_safe_button,
                 backgroundColor: AppTheme.emergencyPlanColor,
                 foregroundColor: Colors.black,
                 borderRadius: 12,

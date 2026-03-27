@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/incident_selector_section.dart';
 
 class IncidentHistoryLogCard extends StatelessWidget {
   final bool isMarkedSafe;
@@ -24,8 +26,10 @@ class IncidentHistoryLogCard extends StatelessWidget {
         children: [
           Text(
             isMarkedSafe
-                ? "Incident Resolved: User marked as SAFE"
-                : "Incident Declared: House Fire",
+                ? context.l10n.emergency_incident_resolved_safe
+                : context.l10n.emergency_incident_declared(
+                    IncidentSelector.getLocalizedIncidentType(
+                        context, "House Fire")),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isMarkedSafe ? Color(0xff8CD0FD) : Colors.red,
                 ),
