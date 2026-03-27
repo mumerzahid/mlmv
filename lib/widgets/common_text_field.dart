@@ -8,6 +8,7 @@ class CommonTextField extends StatelessWidget {
   final TextEditingController controller;
   final void Function(String)? onChanged;
   final String? Function(String?)? validator;
+  final int? maxLines;
 
   const CommonTextField({
     super.key,
@@ -18,6 +19,7 @@ class CommonTextField extends StatelessWidget {
     required this.controller,
     this.onChanged,
     this.validator,
+    this.maxLines,
   });
 
   @override
@@ -42,6 +44,7 @@ class CommonTextField extends StatelessWidget {
           Semantics(
             label: label,
             child: TextFormField(
+              maxLines: maxLines,
               controller: controller,
               textInputAction: textInputAction,
               keyboardType: keyboardType,

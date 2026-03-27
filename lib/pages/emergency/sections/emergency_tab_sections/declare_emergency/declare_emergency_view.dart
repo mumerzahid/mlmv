@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:peer_support_mlmv/pages/emergency/contact_form.dart';
-import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_header.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
-import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 
 class DeclareEmergencyView extends HookConsumerWidget {
@@ -23,6 +20,9 @@ class DeclareEmergencyView extends HookConsumerWidget {
         .watch(emergencyPlanStateProvider.select((state) => state.sendEmail));
     final whoWithController = useTextEditingController(
       text: ref.read(emergencyPlanStateProvider).whoAreYouWith,
+    );
+    final currentSituationController = useTextEditingController(
+      text: ref.read(emergencyPlanStateProvider).currentSituation,
     );
 
     return SingleChildScrollView(
@@ -77,6 +77,19 @@ class DeclareEmergencyView extends HookConsumerWidget {
 
             /// Last minute recipient
             const LastMinuteRecipientSection(),
+            const SizedBox(height: 16),
+
+            ///  Current Situation. it updates the CONTEXT field of alert message.
+            CommonTextField(
+              label: "Current Situation",
+              hint: "What is happening right now?",
+              controller: currentSituationController,
+              maxLines: 4,
+              onChanged: (val) => notifier.updateCurrentSituation(value: val),
+            ),
+            const SizedBox(height: 16),
+
+            /// Emergency Photos
           ],
         ),
       ),

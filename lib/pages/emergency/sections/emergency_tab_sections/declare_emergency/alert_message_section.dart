@@ -17,6 +17,7 @@ class AlertMessageSection extends HookConsumerWidget {
       context, 
       plan,
       whoAreYouWith: uiState.whoAreYouWith,
+      currentSituation: uiState.currentSituation,
       temporaryContacts: uiState.temporaryContacts,
     );
     return Column(

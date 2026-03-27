@@ -19,6 +19,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default(true) bool sendSms,
     @Default(true) bool sendEmail,
     @Default('') String whoAreYouWith,
+    @Default('') String currentSituation,
     @Default([]) List<EmergencyContact> temporaryContacts,
   }) = _EmergencyPlanUIState;
 }
@@ -149,6 +150,10 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
   void updateWhoAreYouWith({required String value}) {
     state = state.copyWith(whoAreYouWith: value);
+  }
+
+  void updateCurrentSituation({required String value}) {
+    state = state.copyWith(currentSituation: value);
   }
 
   void addTemporaryContact({required EmergencyContact contact}) {
