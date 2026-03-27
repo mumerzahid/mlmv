@@ -1,15 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/pages/emergency/contact_form.dart';
+import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_header.dart';
-
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
+import 'package:peer_support_mlmv/util/theme.dart';
+import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 
 class DeclareEmergencyView extends HookConsumerWidget {
   const DeclareEmergencyView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
+    final notifier = ref.read(emergencyPlanStateProvider.notifier);
+    final isSms =
+        ref.watch(emergencyPlanStateProvider.select((state) => state.sendSms));
+    final isEmail = ref
+        .watch(emergencyPlanStateProvider.select((state) => state.sendEmail));
+    final whoWithController = useTextEditingController(
+      text: ref.read(emergencyPlanStateProvider).whoAreYouWith,
+    );
 
     return SingleChildScrollView(
       child: Padding(
@@ -21,9 +35,48 @@ class DeclareEmergencyView extends HookConsumerWidget {
             const DeclareEmergencyHeader(),
             const Divider(),
             const SizedBox(height: 16),
+
             /// Alert Message Section
             const AlertMessageSection(),
+            const SizedBox(height: 16),
 
+            /// sms/email selection section
+            Row(
+              children: [
+                Expanded(
+                  child: SmsOrEmailSelectionWidget(
+                    text: "SMS ALERT",
+                    semanticLabel: "Send SMS alert to emergency contacts",
+                    value: isSms,
+                    onChanged: (val) => notifier.toggleSms(value: val ?? false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SmsOrEmailSelectionWidget(
+                    text: "EMAIL ALERT",
+                    semanticLabel: "Send Email alert to emergency contacts",
+                    value: isEmail,
+                    onChanged: (val) =>
+                        notifier.toggleEmail(value: val ?? false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            /// Who are you with. it updates the STATUS field of alert message.
+            CommonTextField(
+              label: "Who are you with",
+              hint: "e.g. My service dog, family members",
+              controller: whoWithController,
+              onChanged: (val) => notifier.updateWhoAreYouWith(value: val),
+            ),
+
+            const SizedBox(height: 16),
+
+            /// Last minute recipient
+            const LastMinuteRecipientSection(),
           ],
         ),
       ),

@@ -13,7 +13,12 @@ class AlertMessageSection extends HookConsumerWidget {
     final screenHeight = MediaQuery.of(context).size.height;
     final uiState = ref.watch(emergencyPlanStateProvider);
     final plan = uiState.plan;
-    final formattedMessage = EmergencyMessageFormatter.formatFullMessage(context, plan);
+    final formattedMessage = EmergencyMessageFormatter.formatFullMessage(
+      context, 
+      plan,
+      whoAreYouWith: uiState.whoAreYouWith,
+      temporaryContacts: uiState.temporaryContacts,
+    );
     return Column(
       children: [
         /// ALERT MESSAGE PREVIEW SECTION

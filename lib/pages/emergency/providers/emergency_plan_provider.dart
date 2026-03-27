@@ -16,6 +16,10 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default(EmergencyPlan()) EmergencyPlan plan,
     @Default(SyncStatus.idle) SyncStatus syncStatus,
     @Default(true) bool isInitialLoading,
+    @Default(true) bool sendSms,
+    @Default(true) bool sendEmail,
+    @Default('') String whoAreYouWith,
+    @Default([]) List<EmergencyContact> temporaryContacts,
   }) = _EmergencyPlanUIState;
 }
 
@@ -133,6 +137,30 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       plan: state.plan.copyWith(contacts: newContacts),
     );
     _autoSave();
+  }
+
+  void toggleSms({required bool value}) {
+    state = state.copyWith(sendSms: value);
+  }
+
+  void toggleEmail({required bool value}) {
+    state = state.copyWith(sendEmail: value);
+  }
+
+  void updateWhoAreYouWith({required String value}) {
+    state = state.copyWith(whoAreYouWith: value);
+  }
+
+  void addTemporaryContact({required EmergencyContact contact}) {
+    state = state.copyWith(
+      temporaryContacts: [...state.temporaryContacts, contact],
+    );
+  }
+
+  void removeTemporaryContact({required EmergencyContact contact}) {
+    state = state.copyWith(
+      temporaryContacts: state.temporaryContacts.where((c) => c != contact).toList(),
+    );
   }
 }
 

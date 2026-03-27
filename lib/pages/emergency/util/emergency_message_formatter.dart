@@ -4,7 +4,12 @@ import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/incident_selector_section.dart';
 
 class EmergencyMessageFormatter {
-  static String formatFullMessage(BuildContext context, EmergencyPlan plan) {
+  static String formatFullMessage(
+    BuildContext context,
+    EmergencyPlan plan, {
+    String whoAreYouWith = '',
+    List<EmergencyContact> temporaryContacts = const [],
+  }) {
     final l10n = context.l10n;
     final buffer = StringBuffer();
 
@@ -18,8 +23,9 @@ class EmergencyMessageFormatter {
     );
     buffer.writeln("Type: $localizedIncident");
     
-    // Status and Context are placeholders for now as per user request
-    buffer.writeln("STATUS: With unknown");
+    // Use dynamic status based on user input
+    final statusText = whoAreYouWith.trim().isNotEmpty ? "With ${whoAreYouWith.trim()}" : "With unknown";
+    buffer.writeln("STATUS: $statusText");
     buffer.writeln("CONTEXT: No additional details provided");
     buffer.writeln("LOCATION: Unknown");
     buffer.writeln();
@@ -180,10 +186,13 @@ class EmergencyMessageFormatter {
     }
 
     // 14. Contacts
-    if (plan.contacts.isNotEmpty) {
+    if (plan.contacts.isNotEmpty || temporaryContacts.isNotEmpty) {
       buffer.writeln("--- CONTACTS ---");
       for (final contact in plan.contacts) {
         buffer.writeln("${contact.name} (${contact.relation}): ${contact.phone}${contact.email.isNotEmpty ? ' | ${contact.email}' : ''}");
+      }
+      for (final tempContact in temporaryContacts) {
+        buffer.writeln("${tempContact.name} (Temporary ${tempContact.relation}): ${tempContact.phone}${tempContact.email.isNotEmpty ? ' | ${tempContact.email}' : ''}");
       }
     }
 
