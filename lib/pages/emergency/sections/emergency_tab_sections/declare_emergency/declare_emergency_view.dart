@@ -4,8 +4,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_header.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/emergency_photos_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/gps_live_tracking_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
+import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 
 class DeclareEmergencyView extends HookConsumerWidget {
@@ -90,6 +93,25 @@ class DeclareEmergencyView extends HookConsumerWidget {
             const SizedBox(height: 16),
 
             /// Emergency Photos
+            const EmergencyPhotosSection(),
+            const SizedBox(height: 16),
+
+            /// GPS Live Tracking
+            const GpsLiveTrackingSection(),
+            const SizedBox(height: 16),
+
+            /// Broadcast alert Button
+            SizedBox(
+              width: double.maxFinite,
+              child: CommonElevatedButton(
+                label: "BROADCAST ALERT",
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                borderRadius: 12,
+                verticalPadding: 16,
+                onPressed: (){},
+              ),
+            ),
           ],
         ),
       ),
