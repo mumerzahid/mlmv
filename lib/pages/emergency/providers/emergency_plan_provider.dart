@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
+import 'package:peer_support_mlmv/state/media_service.dart';
 
 part 'emergency_plan_provider.freezed.dart';
 
@@ -21,6 +22,9 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default('') String whoAreYouWith,
     @Default('') String currentSituation,
     @Default([]) List<EmergencyContact> temporaryContacts,
+
+    // Alert-time attachments: transient, not persisted to Hive/Supabase
+    @Default([]) List<MediaItem> attachedMedia,
   }) = _EmergencyPlanUIState;
 }
 
@@ -165,6 +169,20 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
   void removeTemporaryContact({required EmergencyContact contact}) {
     state = state.copyWith(
       temporaryContacts: state.temporaryContacts.where((c) => c != contact).toList(),
+    );
+  }
+
+  void addMedia({required MediaItem media}) {
+    state = state.copyWith(
+      attachedMedia: [...state.attachedMedia, media],
+    );
+  }
+
+  void removeMedia({required MediaItem media}) {
+    state = state.copyWith(
+      attachedMedia: state.attachedMedia
+          .where((m) => m.id != media.id)
+          .toList(),
     );
   }
 }
