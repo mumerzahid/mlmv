@@ -1,4 +1,3 @@
-import 'package:peer_support_mlmv/util/assert.dart';
 
 // @Assert(FILES_API_ORIGIN.length != 0, "FILES_API_ORIGIN is empty")
 const FILES_API_ORIGIN = String.fromEnvironment("FILES_API_ORIGIN");

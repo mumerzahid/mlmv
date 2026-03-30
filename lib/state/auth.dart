@@ -8,7 +8,7 @@ import 'package:peer_support_mlmv/state/user.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 
 final UserAuthNotifierProvider =
     AsyncNotifierProvider<UserAuthNotifier, UserAuth?>(UserAuthNotifier.new);

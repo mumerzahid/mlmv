@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/state/edit_user.dart';
 import 'package:peer_support_mlmv/util/riverpod_ext.dart';
 import 'package:peer_support_mlmv/util/semantics.dart';

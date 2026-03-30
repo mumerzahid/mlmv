@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:quiver/iterables.dart';
 
 const firstNames = [

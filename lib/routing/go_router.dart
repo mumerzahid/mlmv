@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/pages/auth/AuthRequiredWidget.dart';
 import 'package:peer_support_mlmv/pages/chat/chat_page.dart';

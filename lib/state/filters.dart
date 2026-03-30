@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 
 int bool_to_int(bool input) => input ? 1 : 0;

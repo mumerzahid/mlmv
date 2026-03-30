@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/pages/forum/model/content.dart';
 import 'package:peer_support_mlmv/pages/forum/model/response.dart';

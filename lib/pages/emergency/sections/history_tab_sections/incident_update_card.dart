@@ -32,8 +32,8 @@ class IncidentUpdateCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                   IncidentSelector.getLocalizedIncidentType(
-                      context, "House Fire"),
-                  style: Theme.of(context).textTheme.bodyMedium),
+                      context, "House Fire",),
+                  style: Theme.of(context).textTheme.bodyMedium,),
             ],
           ),
           Row(

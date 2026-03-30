@@ -1,4 +1,4 @@
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/auth.dart';
 import 'package:peer_support_mlmv/model/profile_picture.dart';
 import 'package:peer_support_mlmv/util/env.dart';

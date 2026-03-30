@@ -7,7 +7,7 @@ import 'package:peer_support_mlmv/db/schemas/__generated__/chats.data.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/chats.req.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/schema.schema.gql.dart';
 import 'package:peer_support_mlmv/db/update_chat_handler.dart';
-import 'package:peer_support_mlmv/model/User.dart' as user;
+import 'package:peer_support_mlmv/model/user.dart' as user;
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/db.dart';

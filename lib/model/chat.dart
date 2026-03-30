@@ -1,4 +1,4 @@
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream;
 
 class ChatId {

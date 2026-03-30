@@ -7,7 +7,7 @@ import 'package:peer_support_mlmv/state/auth.dart';
 
 class AuthRequiredWidget extends ConsumerWidget {
   const AuthRequiredWidget(this.buildChild,
-      {super.key, this.action, this.requireAdmin = false});
+      {super.key, this.action, this.requireAdmin = false,});
 
   final Widget Function(BuildContext context) buildChild;
   final String? action;

@@ -4,8 +4,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 
-import 'package:peer_support_mlmv/model/User.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/user.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/pages/profile/user_avatar.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/state/filters.dart';

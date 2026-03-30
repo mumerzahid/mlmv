@@ -4,7 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/User.dart' as UserModel;
+import 'package:peer_support_mlmv/model/user.dart' as UserModel;
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/pages/chat/record_button.dart';
 import 'package:peer_support_mlmv/pages/profile/user_avatar.dart';

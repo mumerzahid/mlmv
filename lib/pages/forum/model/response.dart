@@ -1,4 +1,4 @@
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/pages/forum/model/content.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
 

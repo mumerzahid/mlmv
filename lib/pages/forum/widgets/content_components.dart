@@ -201,7 +201,7 @@ class ContentComponents {
     final editedTimeAgo = timeAgo(content.editedAt!, contentType: content.type);
 
     debugPrint(
-        'Edit indicator check - editedByUserId: ${content.editedByUserId?.value}, authorId: ${content.authorId.value}');
+        'Edit indicator check - editedByUserId: ${content.editedByUserId?.value}, authorId: ${content.authorId.value}',);
 
     // If no editor user ID, or if author edited their own content
     if (content.editedByUserId == null ||

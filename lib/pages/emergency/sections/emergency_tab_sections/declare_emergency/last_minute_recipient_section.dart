@@ -13,7 +13,7 @@ class LastMinuteRecipientSection extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(emergencyPlanStateProvider.notifier);
     final tempContacts = ref.watch(
-        emergencyPlanStateProvider.select((state) => state.temporaryContacts));
+        emergencyPlanStateProvider.select((state) => state.temporaryContacts),);
     final isAddingTempContact = useState(false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

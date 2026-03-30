@@ -29,7 +29,7 @@ class IncidentHistoryLogCard extends StatelessWidget {
                 ? context.l10n.emergency_incident_resolved_safe
                 : context.l10n.emergency_incident_declared(
                     IncidentSelector.getLocalizedIncidentType(
-                        context, "House Fire")),
+                        context, "House Fire",),),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isMarkedSafe ? Color(0xff8CD0FD) : Colors.red,
                 ),

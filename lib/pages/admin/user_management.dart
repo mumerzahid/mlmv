@@ -62,7 +62,7 @@ class _UserManagementCardState extends ConsumerState<UserManagementCard> {
             DateTime.now().difference(_lastUserInputTime!).inMilliseconds <
                 100) {
           debugPrint(
-              'DEBUG: BLOCKING SUSPICIOUS EMPTY! Restoring to: "$providerValue"');
+              'DEBUG: BLOCKING SUSPICIOUS EMPTY! Restoring to: "$providerValue"',);
           _isRestoringText = true;
           _searchController.text = providerValue;
           _searchController.selection =
@@ -91,7 +91,7 @@ class _UserManagementCardState extends ConsumerState<UserManagementCard> {
   @override
   Widget build(BuildContext context) {
     debugPrint(
-        'DEBUG: build called, controller text: "${_searchController.text}"');
+        'DEBUG: build called, controller text: "${_searchController.text}"',);
     final usersAsync = ref.watch(adminUsersProvider);
     // DON'T watch the provider - use controller's text directly
     final searchQuery = _searchController.text.toLowerCase();
@@ -168,7 +168,7 @@ class _UserManagementCardState extends ConsumerState<UserManagementCard> {
                     onChanged: (value) {
                       _lastUserInputTime = DateTime.now();
                       debugPrint(
-                          'DEBUG: onChanged called with value: "$value"');
+                          'DEBUG: onChanged called with value: "$value"',);
                       if (value.isEmpty && _searchController.text.isNotEmpty) {
                         debugPrint('DEBUG: UNEXPECTED EMPTY! Stack trace:');
                         debugPrintStack();
@@ -176,7 +176,7 @@ class _UserManagementCardState extends ConsumerState<UserManagementCard> {
                       final oldProviderValue =
                           ref.read(adminUserSearchTextProvider);
                       debugPrint(
-                          'DEBUG: oldProviderValue: "$oldProviderValue"');
+                          'DEBUG: oldProviderValue: "$oldProviderValue"',);
                       ref.read(adminUserSearchTextProvider.notifier).state =
                           value;
                       debugPrint('DEBUG: Provider updated to: "$value"');

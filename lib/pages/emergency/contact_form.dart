@@ -110,7 +110,7 @@ class ContactForm extends HookWidget {
                     },
                     child: Text(initialValues != null
                         ? context.l10n.submit
-                        : context.l10n.emergency_contact_save_add_another),
+                        : context.l10n.emergency_contact_save_add_another,),
                   ),
               ],
             ),

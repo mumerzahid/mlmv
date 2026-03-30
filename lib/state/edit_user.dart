@@ -5,13 +5,13 @@ import 'package:peer_support_mlmv/api/files.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/schema.schema.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/users.req.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/users.var.gql.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/state/db.dart';
 import 'package:peer_support_mlmv/state/profile_picture.dart';
 import 'package:peer_support_mlmv/state/user.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:http/http.dart' as http;
 

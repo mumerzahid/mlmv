@@ -35,8 +35,7 @@ import 'package:peer_support_mlmv/state/filters.dart';
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/model/auth.dart' as auth_model;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:peer_support_mlmv/model/User.dart' as model;
-import 'package:peer_support_mlmv/util/theme.dart';
+import 'package:peer_support_mlmv/model/user.dart' as model;
 import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream;
 
 class MockForumNotifier extends ForumNotifier {
@@ -122,7 +121,7 @@ void main() {
   );
 
   Widget createTestWidget(Widget child,
-      {List<Override> extraOverrides = const []}) {
+      {List<Override> extraOverrides = const [],}) {
     return ProviderScope(
       overrides: [
         packageInfoProvider.overrideWith((ref) => PackageInfo(
@@ -130,14 +129,14 @@ void main() {
               packageName: 'org.mylifemyvoice.peersupport',
               version: '1.0.0',
               buildNumber: '1',
-            )),
+            ),),
         filteredSupportersProvider.overrideWith((ref) => <model.User>[]),
         supportersProvider.overrideWith((ref) => <model.User>[]),
         showcaseInProgressProvider.overrideWith((ref) => false),
         showcaseStateProvider.overrideWith(() => MockShowcaseStateController()),
         firstVisitProvider.overrideWith(() => MockFirstVisitNotifier()),
         forumProvider.overrideWith(
-            () => MockForumNotifier(ForumState(posts: [dummyPost]))),
+            () => MockForumNotifier(ForumState(posts: [dummyPost])),),
         filteredStalePostsProvider.overrideWith((ref) => []),
         chatIdsProvider.overrideWith((ref) => Stream.value([ChatId(1)])),
         chatFromIdProvider(ChatId(1))
@@ -237,7 +236,7 @@ void main() {
       addTearDown(() => tester.view.reset());
 
       await tester.pumpWidget(
-          createTestWidget(PostPage(postId: const PostId('post-1'))));
+          createTestWidget(PostPage(postId: const PostId('post-1'))),);
       await tester.pumpAndSettle();
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -280,7 +279,7 @@ void main() {
       addTearDown(() => tester.view.reset());
 
       await tester.pumpWidget(
-          createTestWidget(const ViewProfilePage(model.UserId('user-1'))));
+          createTestWidget(const ViewProfilePage(model.UserId('user-1'))),);
       await tester.pumpAndSettle();
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

@@ -44,11 +44,11 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- USER INFO ---");
       if (plan.fullName.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_full_name_label}: ${plan.fullName}");
+            "${l10n.emergency_plan_full_name_label}: ${plan.fullName}",);
       }
       if (plan.preferredName.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_preferred_name_label}: ${plan.preferredName}");
+            "${l10n.emergency_plan_preferred_name_label}: ${plan.preferredName}",);
       }
       if (plan.region.isNotEmpty) {
         buffer.writeln("${l10n.emergency_plan_region_label}: ${plan.region}");
@@ -66,19 +66,19 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- SUPPORT & ACCESSIBILITY ---");
       if (plan.communicationNeeds.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_communication_needs_label}: ${plan.communicationNeeds}");
+            "${l10n.emergency_plan_communication_needs_label}: ${plan.communicationNeeds}",);
       }
       if (plan.mobilityNeeds.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_mobility_needs_label}: ${plan.mobilityNeeds}");
+            "${l10n.emergency_plan_mobility_needs_label}: ${plan.mobilityNeeds}",);
       }
       if (plan.medicalConditions.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_medical_conditions_label}: ${plan.medicalConditions}");
+            "${l10n.emergency_plan_medical_conditions_label}: ${plan.medicalConditions}",);
       }
       if (plan.medications.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_medications_label}: ${plan.medications}");
+            "${l10n.emergency_plan_medications_label}: ${plan.medications}",);
       }
       buffer.writeln();
     }
@@ -94,23 +94,23 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- ADDITIONAL DETAILS ---");
       if (plan.powerDependency.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_power_dependency_label}: ${plan.powerDependency}");
+            "${l10n.emergency_plan_power_dependency_label}: ${plan.powerDependency}",);
       }
       if (plan.homeEntry.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_home_entry_label}: ${plan.homeEntry}");
+            "${l10n.emergency_plan_home_entry_label}: ${plan.homeEntry}",);
       }
       if (plan.sensorySensitivities.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_sensory_sensitivities_label}: ${plan.sensorySensitivities}");
+            "${l10n.emergency_plan_sensory_sensitivities_label}: ${plan.sensorySensitivities}",);
       }
       if (plan.preferredLanguage.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_preferred_language_label}: ${plan.preferredLanguage}");
+            "${l10n.emergency_plan_preferred_language_label}: ${plan.preferredLanguage}",);
       }
       if (plan.emergencyContactsAccess.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_emergency_contacts_access_label}: ${plan.emergencyContactsAccess}");
+            "${l10n.emergency_plan_emergency_contacts_access_label}: ${plan.emergencyContactsAccess}",);
       }
       buffer.writeln();
     }
@@ -126,23 +126,23 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- MEDICAL SNAPSHOT ---");
       if (plan.healthNeeds.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_health_needs_label}: ${plan.healthNeeds}");
+            "${l10n.emergency_plan_health_needs_label}: ${plan.healthNeeds}",);
       }
       if (plan.medicationSupply.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_medication_supply_label}: ${plan.medicationSupply}");
+            "${l10n.emergency_plan_medication_supply_label}: ${plan.medicationSupply}",);
       }
       if (plan.requireRefrigeration.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_require_refrigeration_label}: ${plan.requireRefrigeration}");
+            "${l10n.emergency_plan_require_refrigeration_label}: ${plan.requireRefrigeration}",);
       }
       if (plan.criticalToSurvival.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_critical_survival_label}: ${plan.criticalToSurvival}");
+            "${l10n.emergency_plan_critical_survival_label}: ${plan.criticalToSurvival}",);
       }
       if (plan.howLongWithoutMeds.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_how_long_without_meds_label}: ${plan.howLongWithoutMeds}");
+            "${l10n.emergency_plan_how_long_without_meds_label}: ${plan.howLongWithoutMeds}",);
       }
       buffer.writeln();
     }
@@ -158,23 +158,23 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- POWER & EQUIPMENT ---");
       if (plan.relyOnPowerEquip.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_rely_power_equip_label}: ${plan.relyOnPowerEquip}");
+            "${l10n.emergency_plan_rely_power_equip_label}: ${plan.relyOnPowerEquip}",);
       }
       if (plan.hoursOfBackupPower.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_hours_backup_power_label}: ${plan.hoursOfBackupPower}");
+            "${l10n.emergency_plan_hours_backup_power_label}: ${plan.hoursOfBackupPower}",);
       }
       if (plan.powerRegistered.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_power_registered_label}: ${plan.powerRegistered}");
+            "${l10n.emergency_plan_power_registered_label}: ${plan.powerRegistered}",);
       }
       if (plan.assistiveEquip.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_assistive_equip_label}: ${plan.assistiveEquip}");
+            "${l10n.emergency_plan_assistive_equip_label}: ${plan.assistiveEquip}",);
       }
       if (plan.spareParts.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_spare_parts_label}: ${plan.spareParts}");
+            "${l10n.emergency_plan_spare_parts_label}: ${plan.spareParts}",);
       }
       buffer.writeln();
     }
@@ -189,19 +189,19 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- PERSONAL CARE ---");
       if (plan.dailyActivities.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_daily_activities_label}: ${plan.dailyActivities}");
+            "${l10n.emergency_plan_daily_activities_label}: ${plan.dailyActivities}",);
       }
       if (plan.criticalSupports.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_critical_supports_label}: ${plan.criticalSupports}");
+            "${l10n.emergency_plan_critical_supports_label}: ${plan.criticalSupports}",);
       }
       if (plan.supportProvider.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_support_provider_label}: ${plan.supportProvider}");
+            "${l10n.emergency_plan_support_provider_label}: ${plan.supportProvider}",);
       }
       if (plan.backupSupportPlan.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_backup_support_plan_label}: ${plan.backupSupportPlan}");
+            "${l10n.emergency_plan_backup_support_plan_label}: ${plan.backupSupportPlan}",);
       }
       buffer.writeln();
     }
@@ -213,15 +213,18 @@ class EmergencyMessageFormatter {
       plan.backupCommunication,
     ])) {
       buffer.writeln("--- COMMUNICATION ---");
-      if (plan.bestCommunication.isNotEmpty)
+      if (plan.bestCommunication.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_best_communication_label}: ${plan.bestCommunication}");
-      if (plan.responderNotes.isNotEmpty)
+            "${l10n.emergency_plan_best_communication_label}: ${plan.bestCommunication}",);
+      }
+      if (plan.responderNotes.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_responder_notes_label}: ${plan.responderNotes}");
-      if (plan.backupCommunication.isNotEmpty)
+            "${l10n.emergency_plan_responder_notes_label}: ${plan.responderNotes}",);
+      }
+      if (plan.backupCommunication.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_backup_communication_label}: ${plan.backupCommunication}");
+            "${l10n.emergency_plan_backup_communication_label}: ${plan.backupCommunication}",);
+      }
       buffer.writeln();
     }
 
@@ -232,15 +235,18 @@ class EmergencyMessageFormatter {
       plan.emergencyGrabBag,
     ])) {
       buffer.writeln("--- LIVING SITUATION ---");
-      if (plan.homeExits.isNotEmpty)
+      if (plan.homeExits.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_home_exits_label}: ${plan.homeExits}");
-      if (plan.utilityShutoffs.isNotEmpty)
+            "${l10n.emergency_plan_home_exits_label}: ${plan.homeExits}",);
+      }
+      if (plan.utilityShutoffs.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_utility_shutoffs_label}: ${plan.utilityShutoffs}");
-      if (plan.emergencyGrabBag.isNotEmpty)
+            "${l10n.emergency_plan_utility_shutoffs_label}: ${plan.utilityShutoffs}",);
+      }
+      if (plan.emergencyGrabBag.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_emergency_grab_bag_label}: ${plan.emergencyGrabBag}");
+            "${l10n.emergency_plan_emergency_grab_bag_label}: ${plan.emergencyGrabBag}",);
+      }
       buffer.writeln();
     }
 
@@ -251,15 +257,18 @@ class EmergencyMessageFormatter {
       plan.dietaryNeeds,
     ])) {
       buffer.writeln("--- FOOD & WATER ---");
-      if (plan.foodSupply.isNotEmpty)
+      if (plan.foodSupply.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_food_supply_label}: ${plan.foodSupply}");
-      if (plan.waterSupply.isNotEmpty)
+            "${l10n.emergency_plan_food_supply_label}: ${plan.foodSupply}",);
+      }
+      if (plan.waterSupply.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_water_supply_label}: ${plan.waterSupply}");
-      if (plan.dietaryNeeds.isNotEmpty)
+            "${l10n.emergency_plan_water_supply_label}: ${plan.waterSupply}",);
+      }
+      if (plan.dietaryNeeds.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_dietary_needs_label}: ${plan.dietaryNeeds}");
+            "${l10n.emergency_plan_dietary_needs_label}: ${plan.dietaryNeeds}",);
+      }
       buffer.writeln();
     }
 
@@ -269,12 +278,14 @@ class EmergencyMessageFormatter {
       plan.evacuationHelper,
     ])) {
       buffer.writeln("--- EVACUATION ---");
-      if (plan.evacuationTriggers.isNotEmpty)
+      if (plan.evacuationTriggers.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_evacuation_triggers_label}: ${plan.evacuationTriggers}");
-      if (plan.evacuationHelper.isNotEmpty)
+            "${l10n.emergency_plan_evacuation_triggers_label}: ${plan.evacuationTriggers}",);
+      }
+      if (plan.evacuationHelper.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_evacuation_helper_label}: ${plan.evacuationHelper}");
+            "${l10n.emergency_plan_evacuation_helper_label}: ${plan.evacuationHelper}",);
+      }
       buffer.writeln();
     }
 
@@ -286,18 +297,22 @@ class EmergencyMessageFormatter {
       plan.petTransport,
     ])) {
       buffer.writeln("--- PETS & ASSISTANCE ANIMALS ---");
-      if (plan.petsInfo.isNotEmpty)
+      if (plan.petsInfo.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_pets_info_label}: ${plan.petsInfo}");
-      if (plan.petSupplies.isNotEmpty)
+            "${l10n.emergency_plan_pets_info_label}: ${plan.petsInfo}",);
+      }
+      if (plan.petSupplies.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_pet_supplies_label}: ${plan.petSupplies}");
-      if (plan.petCareProvider.isNotEmpty)
+            "${l10n.emergency_plan_pet_supplies_label}: ${plan.petSupplies}",);
+      }
+      if (plan.petCareProvider.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_pet_care_provider_label}: ${plan.petCareProvider}");
-      if (plan.petTransport.isNotEmpty)
+            "${l10n.emergency_plan_pet_care_provider_label}: ${plan.petCareProvider}",);
+      }
+      if (plan.petTransport.isNotEmpty) {
         buffer.writeln(
-            "${l10n.emergency_plan_pet_transport_label}: ${plan.petTransport}");
+            "${l10n.emergency_plan_pet_transport_label}: ${plan.petTransport}",);
+      }
       buffer.writeln();
     }
 
@@ -306,11 +321,11 @@ class EmergencyMessageFormatter {
       buffer.writeln("--- CONTACTS ---");
       for (final contact in plan.contacts) {
         buffer.writeln(
-            "${contact.name} (${contact.relation}): ${contact.phone}${contact.email.isNotEmpty ? ' | ${contact.email}' : ''}");
+            "${contact.name} (${contact.relation}): ${contact.phone}${contact.email.isNotEmpty ? ' | ${contact.email}' : ''}",);
       }
       for (final tempContact in temporaryContacts) {
         buffer.writeln(
-            "${tempContact.name} (Temporary ${tempContact.relation}): ${tempContact.phone}${tempContact.email.isNotEmpty ? ' | ${tempContact.email}' : ''}");
+            "${tempContact.name} (Temporary ${tempContact.relation}): ${tempContact.phone}${tempContact.email.isNotEmpty ? ' | ${tempContact.email}' : ''}",);
       }
     }
 

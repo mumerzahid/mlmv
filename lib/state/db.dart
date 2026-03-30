@@ -4,7 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/db/client.dart';
 
-final _storeProvider = FutureProvider((ref) => build_ferry_store());
+final _storeProvider = FutureProvider((ref) => buildFerryStore());
 
 final ferryClientProvider = FutureProvider(
   (ref) async {
