@@ -28,6 +28,7 @@ class IncidentUpdateCard extends HookConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 context.l10n.emergency_incident_status_incident,
