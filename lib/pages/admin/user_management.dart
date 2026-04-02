@@ -263,7 +263,7 @@ class _UserManagementCardState extends ConsumerState<UserManagementCard> {
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 14, 0, 14),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                         ),
                         child: Row(
                           children: [
@@ -472,7 +472,7 @@ class _UserToggleRow extends ConsumerWidget {
         left: 12,
       ),
       decoration: BoxDecoration(
-        color: !isEvenRow ? Colors.black.withOpacity(0.08) : null,
+        color: !isEvenRow ? Colors.black.withValues(alpha:0.08) : null,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

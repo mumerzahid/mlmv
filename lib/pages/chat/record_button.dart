@@ -64,7 +64,7 @@ class RecordButton extends HookWidget {
     late final Color? color;
     if (recording.value != null) {
       icon = Icons.stop;
-      color = AppTheme.darkRed.withOpacity(0.3);
+      color = AppTheme.darkRed.withValues(alpha:0.3);
     } else {
       color = StreamChatTheme.of(context).primaryIconTheme.color;
       icon = Icons.mic;
