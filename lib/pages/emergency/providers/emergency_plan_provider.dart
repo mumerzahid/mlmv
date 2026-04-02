@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
+import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
@@ -26,6 +27,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     // Alert-time attachments: transient, not persisted to Hive/Supabase
     @Default([]) List<MediaItem> attachedMedia,
     @Default(false) bool isEmergencyLive,
+    @Default([]) List<HistoryLogEntry> historyEntries,
   }) = _EmergencyPlanUIState;
 }
 
@@ -189,6 +191,31 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
   void setEmergencyLive({required bool value}) {
     state = state.copyWith(isEmergencyLive: value);
+  }
+
+  void startEmergency({required String type}) {
+    final entry = HistoryLogEntry(
+      type: type,
+      timestamp: DateTime.now(),
+      isMarkedSafe: false,
+    );
+    state = state.copyWith(
+      isEmergencyLive: true,
+      historyEntries: [entry, ...state.historyEntries],
+    );
+  }
+
+  void markEmergencySafe() {
+    final currentIncidentType = state.plan.selectedIncident;
+    final entry = HistoryLogEntry(
+      type: currentIncidentType,
+      timestamp: DateTime.now(),
+      isMarkedSafe: true,
+    );
+    state = state.copyWith(
+      isEmergencyLive: false,
+      historyEntries: [entry, ...state.historyEntries],
+    );
   }
 }
 

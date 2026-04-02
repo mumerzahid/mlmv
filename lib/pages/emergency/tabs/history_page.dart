@@ -13,9 +13,10 @@ class HistoryPage extends HookConsumerWidget {
     final isEmergencyLive = ref.watch(
       emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
     );
-
-    // Placeholder: hasHistory could be tied to a future provider
-    const bool hasHistory = false;
+    final historyEntries = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.historyEntries),
+    );
+    final bool hasHistory = historyEntries.isNotEmpty;
 
     return SingleChildScrollView(
       child: Padding(

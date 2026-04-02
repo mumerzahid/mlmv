@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/incident_selector_section.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 
-class IncidentUpdateCard extends StatelessWidget {
+class IncidentUpdateCard extends HookConsumerWidget {
   const IncidentUpdateCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final incidentType = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.plan.selectedIncident),
+    );
+    final notifier = ref.read(emergencyPlanStateProvider.notifier);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -32,7 +38,7 @@ class IncidentUpdateCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                   IncidentSelector.getLocalizedIncidentType(
-                      context, "House Fire",),
+                      context, incidentType.isEmpty ? "Unknown" : incidentType,),
                   style: Theme.of(context).textTheme.bodyMedium,),
             ],
           ),
@@ -53,7 +59,9 @@ class IncidentUpdateCard extends StatelessWidget {
                 backgroundColor: AppTheme.emergencyPlanColor,
                 foregroundColor: Colors.black,
                 borderRadius: 12,
-                onPressed: () {},
+                onPressed: () {
+                  notifier.markEmergencySafe();
+                },
               ),
             ],
           ),
