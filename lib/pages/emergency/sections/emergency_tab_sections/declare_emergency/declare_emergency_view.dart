@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_header.dart';
@@ -109,7 +111,20 @@ class DeclareEmergencyView extends HookConsumerWidget {
                 foregroundColor: Colors.white,
                 borderRadius: 12,
                 verticalPadding: 16,
-                onPressed: (){},
+                onPressed: () {
+                  // Set the emergency as live
+                  notifier.setEmergencyLive(value: true);
+
+                  // Set the dashboard tab to History (index 2)
+                  ref.read(emergencyTabIndexProvider.notifier).state = 2;
+                  
+                  // Navigate back to the Emergency Dashboard
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/emergency');
+                  }
+                },
               ),
             ),
           ],

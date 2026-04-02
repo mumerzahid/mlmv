@@ -3,6 +3,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/emergency_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/emergency_theme_change_widget.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/history_page.dart';
@@ -21,8 +23,32 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final tabController = useTabController(initialLength: 3);
+    final initialTabIndex = ref.read(emergencyTabIndexProvider);
+    final tabController = useTabController(
+      initialLength: 3,
+      initialIndex: initialTabIndex,
+    );
     useListenable(tabController);
+
+    // Sync provider -> TabController
+    ref.listen(emergencyTabIndexProvider, (previous, next) {
+      if (tabController.index != next) {
+        tabController.animateTo(next);
+      }
+    });
+
+    // Sync TabController -> provider
+    useEffect(() {
+      void listener() {
+        if (!tabController.indexIsChanging) {
+          ref.read(emergencyTabIndexProvider.notifier).state =
+              tabController.index;
+        }
+      }
+
+      tabController.addListener(listener);
+      return () => tabController.removeListener(listener);
+    }, [tabController],);
 
     final scalePoints = ref.watch(emergencyFontScaleProvider);
     final fontSizeSetting =
@@ -45,6 +71,9 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
     }
 
     final activeColor = getActiveColor(tabController.index);
+    final isEmergencyLive = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
+    );
 
     Widget buildTab({required int index, required String assetPath, required String label,}) {
       final isSelected = tabController.index == index;
@@ -52,13 +81,23 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
           ? getActiveColor(index)
           : theme.colorScheme.onSurfaceVariant;
 
+      Widget icon = SvgPicture.asset(
+        assetPath,
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        width: 24,
+        height: 24,
+      );
+
+      if (index == 2 && isEmergencyLive) {
+        icon = Badge(
+          backgroundColor: Colors.red,
+          smallSize: 10,
+          child: icon,
+        );
+      }
+
       return Tab(
-        icon: SvgPicture.asset(
-          assetPath,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-          width: 24,
-          height: 24,
-        ),
+        icon: icon,
         child: Text(
           label,
           style: TextStyle(

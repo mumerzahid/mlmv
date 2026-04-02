@@ -1,16 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/incident_history_log_view.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/incident_log_empty_view.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/live_incident_view.dart';
 
-class HistoryPage extends StatelessWidget {
+class HistoryPage extends HookConsumerWidget {
   const HistoryPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isEmergencyLive = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
+    );
+
+    // Placeholder: hasHistory could be tied to a future provider
+    const bool hasHistory = false;
+
     return SingleChildScrollView(
       child: Padding(
-        padding: EdgeInsets.all(16),
-        child:
-            IncidentLogEmptyView(), // Emergency live ? LiveIncidentView() : if some history is there then IncidentHistoryLogView()
+        padding: const EdgeInsets.all(16),
+        child: isEmergencyLive
+            ? const LiveIncidentView()
+            : hasHistory
+                ? const IncidentHistoryLogView()
+                : const IncidentLogEmptyView(),
       ),
     );
   }

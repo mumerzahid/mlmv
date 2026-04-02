@@ -25,6 +25,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
 
     // Alert-time attachments: transient, not persisted to Hive/Supabase
     @Default([]) List<MediaItem> attachedMedia,
+    @Default(false) bool isEmergencyLive,
   }) = _EmergencyPlanUIState;
 }
 
@@ -184,6 +185,10 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
           .where((m) => m.id != media.id)
           .toList(),
     );
+  }
+
+  void setEmergencyLive({required bool value}) {
+    state = state.copyWith(isEmergencyLive: value);
   }
 }
 
