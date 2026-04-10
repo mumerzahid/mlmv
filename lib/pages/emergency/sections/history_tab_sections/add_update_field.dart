@@ -16,6 +16,7 @@ class AddUpdateField extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textController = useTextEditingController();
     final attachedImage = useState<MediaItem?>(null);
+    final isSubmitting = useState(false);
 
     Future<void> onCameraTap() async {
       final service = ref.read(mediaServiceProvider);
@@ -26,21 +27,25 @@ class AddUpdateField extends HookConsumerWidget {
       }
     }
 
-    void onSend() {
+    void onSend() async {
       final text = textController.text.trim();
       final image = attachedImage.value;
 
       if (text.isEmpty && image == null) return;
+      isSubmitting.value = true;
 
-      ref.read(emergencyPlanStateProvider.notifier).addEmergencyUpdate(
+      await ref.read(emergencyPlanStateProvider.notifier).addEmergencyUpdate(
             message: text.isNotEmpty ? text : null,
             image: image,
           );
 
-      textController.clear();
-      attachedImage.value = null;
-      // Close keyboard
-      FocusScope.of(context).unfocus();
+      if (context.mounted) {
+        textController.clear();
+        attachedImage.value = null;
+        // Close keyboard
+        FocusScope.of(context).unfocus();
+        isSubmitting.value = false;
+      }
     }
 
     return Column(
@@ -123,6 +128,7 @@ class AddUpdateField extends HookConsumerWidget {
                 backgroundColor: AppTheme.emergencyPlanColor,
                 foregroundColor: Colors.black,
                 borderRadius: 16,
+                isLoading: isSubmitting.value,
                 onPressed: onSend,
               ),
             ),

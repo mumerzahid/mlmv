@@ -29,6 +29,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
     final currentSituationController = useTextEditingController(
       text: ref.read(emergencyPlanStateProvider).currentSituation,
     );
+    final isSubmitting = useState(false);
 
     return SingleChildScrollView(
       child: Padding(
@@ -102,7 +103,6 @@ class DeclareEmergencyView extends HookConsumerWidget {
             const GpsLiveTrackingSection(),
             const SizedBox(height: 16),
 
-            /// Broadcast alert Button
             SizedBox(
               width: double.maxFinite,
               child: CommonElevatedButton(
@@ -111,28 +111,30 @@ class DeclareEmergencyView extends HookConsumerWidget {
                 foregroundColor: Colors.white,
                 borderRadius: 12,
                 verticalPadding: 16,
-                onPressed: () {
-                  // Start or update the emergency incident
+                isLoading: isSubmitting.value,
+                onPressed: () async {
+                  isSubmitting.value = true;
+                  
                   final state = ref.read(emergencyPlanStateProvider);
                   final incidentType = state.plan.selectedIncident;
                   final type = incidentType.isEmpty ? "Unknown" : incidentType;
 
                   if (state.isEmergencyLive) {
-                    notifier.addEmergencyUpdate(
+                    await notifier.addEmergencyUpdate(
                       message: "Update broadcast sent for: $type",
                     );
                   } else {
-                    notifier.startEmergency(type: type);
+                    await notifier.startEmergency(type: type);
                   }
 
-                  // Set the dashboard tab to History (index 2)
-                  ref.read(emergencyTabIndexProvider.notifier).state = 2;
-                  
-                  // Navigate back to the Emergency Dashboard
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/emergency');
+                  if (context.mounted) {
+                    isSubmitting.value = false;
+                    ref.read(emergencyTabIndexProvider.notifier).state = 2;
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/emergency');
+                    }
                   }
                 },
               ),

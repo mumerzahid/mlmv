@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
@@ -16,6 +17,8 @@ class IncidentUpdateCard extends HookConsumerWidget {
       emergencyPlanStateProvider.select((state) => state.plan.selectedIncident),
     );
     final notifier = ref.read(emergencyPlanStateProvider.notifier);
+    final isSubmitting = useState(false);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -63,8 +66,13 @@ class IncidentUpdateCard extends HookConsumerWidget {
                 backgroundColor: AppTheme.emergencyPlanColor,
                 foregroundColor: Colors.black,
                 borderRadius: 12,
-                onPressed: () {
-                  notifier.markEmergencySafe();
+                isLoading: isSubmitting.value,
+                onPressed: () async {
+                  isSubmitting.value = true;
+                  await notifier.markEmergencySafe();
+                  if (context.mounted) {
+                    isSubmitting.value = false;
+                  }
                 },
               ),
             ],

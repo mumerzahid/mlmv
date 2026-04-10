@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/incident_selector_section.dart';
-import 'package:peer_support_mlmv/state/media_service.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/emergency_image_renderer.dart';
 
 class IncidentHistoryLogCard extends StatelessWidget {
   final HistoryLogEntry entry;
@@ -58,7 +58,7 @@ class IncidentHistoryLogCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 color: Colors.grey.shade300,
               ),
-              child: MediaRenderer(media: entry.updateImage!),
+              child: EmergencyImageRenderer(mediaItem: entry.updateImage!),
             ),
           ],
           const SizedBox(height: 8),

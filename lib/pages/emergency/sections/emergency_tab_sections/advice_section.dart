@@ -28,10 +28,20 @@ class AdviceSection extends ConsumerWidget {
                   width: double.maxFinite,
                   child: CommonElevatedButton(
                     label: context.l10n.declare_emergency_now,
-                    backgroundColor: Colors.red,
+                    backgroundColor: uiState.isEmergencyLive ? Colors.grey : Colors.red,
                     foregroundColor: Colors.white,
                     borderRadius: 12,
                     onPressed: () {
+                      if (uiState.isEmergencyLive) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                                "An emergency is already live. Please resolve it or send an update from the History tab.",),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        return;
+                      }
                       context.pushTyped(NamedRoute.declare_emergency);
                     },
                   ),

@@ -2,11 +2,19 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
+import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository.dart';
+import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository_impl.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
+import 'package:peer_support_mlmv/state/supabase_client.dart';
 
 part 'emergency_plan_provider.freezed.dart';
+
+final emergencyHistoryRepositoryProvider = Provider<EmergencyHistoryRepository>((ref) {
+  final supabaseClient = ref.watch(supabaseClientProvider).valueOrNull;
+  return EmergencyHistoryRepositoryImpl(supabaseClient: supabaseClient);
+});
 
 
 
@@ -27,6 +35,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     // Alert-time attachments: transient, not persisted to Hive/Supabase
     @Default([]) List<MediaItem> attachedMedia,
     @Default(false) bool isEmergencyLive,
+    String? activeEmergencySessionId,
     @Default([]) List<HistoryLogEntry> historyEntries,
   }) = _EmergencyPlanUIState;
 }
@@ -54,6 +63,9 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     final userId = await ref.read(currentUserIdProvider.future);
     if (userId == null) return;
 
+    // Block logic and explicitly Await the SupabaseClient to ensure repositories don't retrieve null references!
+    await ref.read(supabaseClientProvider.future);
+
     final repo = ref.read(emergencyPlanRepositoryProvider);
     
     // Help debug: Print current local state to console
@@ -65,10 +77,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     if (localPlan != null) {
       state = state.copyWith(
         plan: localPlan,
-        isInitialLoading: false,
       );
-    } else {
-      state = state.copyWith(isInitialLoading: false);
     }
 
 
@@ -79,6 +88,25 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       // Also update local cache
       await repo.saveToLocal(userId.value, remotePlan);
     }
+    
+    // 3. Load active session & complete history
+    final historyRepo = ref.read(emergencyHistoryRepositoryProvider);
+    
+    // Check if there's a live incident first
+    final activeSession = await historyRepo.fetchActiveSession(userId.value);
+    if (activeSession != null) {
+      state = state.copyWith(
+        activeEmergencySessionId: activeSession.$1,
+        plan: state.plan.copyWith(selectedIncident: activeSession.$2),
+        isEmergencyLive: true,
+      );
+    }
+
+    // Now fetch the entire historical ledger for the history tab
+    final allHistory = await historyRepo.fetchAllHistory(userId.value);
+    state = state.copyWith(historyEntries: allHistory);
+
+    state = state.copyWith(isInitialLoading: false);
   }
 
   void updateField(EmergencyPlan Function(EmergencyPlan) update) {
@@ -193,19 +221,35 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     state = state.copyWith(isEmergencyLive: value);
   }
 
-  void startEmergency({required String type}) {
-    final entry = HistoryLogEntry(
-      type: type,
-      timestamp: DateTime.now(),
-      isMarkedSafe: false,
-    );
-    state = state.copyWith(
-      isEmergencyLive: true,
-      historyEntries: [entry, ...state.historyEntries],
-    );
+  Future<void> startEmergency({required String type}) async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    if (userId == null) return;
+
+    final repo = ref.read(emergencyHistoryRepositoryProvider);
+    final sessionId = await repo.startSession(userId.value, type);
+
+    if (sessionId != null) {
+      final entry = HistoryLogEntry(
+        type: type,
+        timestamp: DateTime.now(),
+        isMarkedSafe: false,
+      );
+      state = state.copyWith(
+        isEmergencyLive: true,
+        activeEmergencySessionId: sessionId,
+        historyEntries: [entry, ...state.historyEntries],
+      );
+    }
   }
 
-  void markEmergencySafe() {
+  Future<void> markEmergencySafe() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    final sessionId = state.activeEmergencySessionId;
+    if (userId == null || sessionId == null) return;
+
+    final repo = ref.read(emergencyHistoryRepositoryProvider);
+    await repo.markSessionSafe(userId.value, sessionId);
+
     final currentIncidentType = state.plan.selectedIncident;
     final entry = HistoryLogEntry(
       type: currentIncidentType,
@@ -214,13 +258,22 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     );
     state = state.copyWith(
       isEmergencyLive: false,
+      activeEmergencySessionId: null,
       historyEntries: [entry, ...state.historyEntries],
     );
   }
 
-  void addEmergencyUpdate({String? message, MediaItem? image}) {
+  Future<void> addEmergencyUpdate({String? message, MediaItem? image}) async {
     if (message == null && image == null) return;
     
+    final userId = await ref.read(currentUserIdProvider.future);
+    final sessionId = state.activeEmergencySessionId;
+    if (userId == null || sessionId == null) return;
+
+    // Send to repository securely allowing image network upload internally
+    final repo = ref.read(emergencyHistoryRepositoryProvider);
+    await repo.addEmergencyUpdate(userId.value, sessionId, 'UPDATE', message: message, image: image);
+
     final currentIncidentType = state.plan.selectedIncident;
     final entry = HistoryLogEntry(
       type: currentIncidentType,

@@ -8,6 +8,7 @@ class CommonElevatedButton extends StatelessWidget {
   final VoidCallback onPressed;
   final double horizontalPadding;
   final double verticalPadding;
+  final bool isLoading;
 
   const CommonElevatedButton({
     super.key,
@@ -18,6 +19,7 @@ class CommonElevatedButton extends StatelessWidget {
     required this.onPressed,
     this.horizontalPadding = 16,
     this.verticalPadding = 12,
+    this.isLoading = false,
   });
 
   @override
@@ -32,7 +34,16 @@ class CommonElevatedButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),
-      child: Text(label),
+      child: isLoading
+          ? SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.0,
+                valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
+              ),
+            )
+          : Text(label),
     );
   }
 }

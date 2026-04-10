@@ -10,12 +10,14 @@ class HistoryPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isEmergencyLive = ref.watch(
-      emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
-    );
-    final historyEntries = ref.watch(
-      emergencyPlanStateProvider.select((state) => state.historyEntries),
-    );
+    final uiState = ref.watch(emergencyPlanStateProvider);
+
+    if (uiState.isInitialLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final isEmergencyLive = uiState.isEmergencyLive;
+    final historyEntries = uiState.historyEntries;
     final bool hasHistory = historyEntries.isNotEmpty;
 
     return SingleChildScrollView(
