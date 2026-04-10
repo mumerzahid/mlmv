@@ -112,9 +112,18 @@ class DeclareEmergencyView extends HookConsumerWidget {
                 borderRadius: 12,
                 verticalPadding: 16,
                 onPressed: () {
-                  // Start the emergency incident
-                  final incidentType = ref.read(emergencyPlanStateProvider).plan.selectedIncident;
-                  notifier.startEmergency(type: incidentType.isEmpty ? "Unknown" : incidentType);
+                  // Start or update the emergency incident
+                  final state = ref.read(emergencyPlanStateProvider);
+                  final incidentType = state.plan.selectedIncident;
+                  final type = incidentType.isEmpty ? "Unknown" : incidentType;
+
+                  if (state.isEmergencyLive) {
+                    notifier.addEmergencyUpdate(
+                      message: "Update broadcast sent for: $type",
+                    );
+                  } else {
+                    notifier.startEmergency(type: type);
+                  }
 
                   // Set the dashboard tab to History (index 2)
                   ref.read(emergencyTabIndexProvider.notifier).state = 2;

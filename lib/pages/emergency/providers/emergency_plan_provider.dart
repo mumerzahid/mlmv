@@ -217,6 +217,22 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       historyEntries: [entry, ...state.historyEntries],
     );
   }
+
+  void addEmergencyUpdate({String? message, MediaItem? image}) {
+    if (message == null && image == null) return;
+    
+    final currentIncidentType = state.plan.selectedIncident;
+    final entry = HistoryLogEntry(
+      type: currentIncidentType,
+      timestamp: DateTime.now(),
+      isMarkedSafe: false,
+      updateMessage: message,
+      updateImage: image,
+    );
+    state = state.copyWith(
+      historyEntries: [entry, ...state.historyEntries],
+    );
+  }
 }
 
 final emergencyPlanStateProvider =

@@ -150,11 +150,18 @@ class MediaRenderer extends StatelessWidget {
 
   Widget _buildImage() {
     if (media.bytes != null) {
-      return Image.memory(media.bytes!, fit: BoxFit.cover);
+      return Image.memory(
+        media.bytes!,
+        fit: BoxFit.cover,
+        semanticLabel: 'Attached image preview',
+      );
     }
 
     if (media.path.isNotEmpty) {
-      return Image.file(File(media.path));
+      return Image.file(
+        File(media.path),
+        semanticLabel: 'Attached file preview',
+      );
     }
 
     return const Icon(Icons.broken_image);

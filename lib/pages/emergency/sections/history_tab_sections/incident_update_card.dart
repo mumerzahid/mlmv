@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
@@ -51,7 +52,9 @@ class IncidentUpdateCard extends HookConsumerWidget {
                 backgroundColor: Color(0xff003366),
                 foregroundColor: Colors.white,
                 borderRadius: 12,
-                onPressed: () {},
+                onPressed: () {
+                  context.push('/emergency/declare');
+                },
               ),
               const SizedBox(width: 8),
               CommonElevatedButton(
