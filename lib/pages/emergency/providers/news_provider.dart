@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:dart_rss/dart_rss.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/news_item.dart';
 
@@ -33,7 +35,7 @@ class NewsNotifier extends AsyncNotifier<List<NewsItem>> {
     }
 
     final feed = RssFeed.parse(response.body);
-    
+
     return feed.items.map((item) {
       // Extract source from title or use default
       // Google News titles often end with " - Source"
@@ -52,13 +54,21 @@ class NewsNotifier extends AsyncNotifier<List<NewsItem>> {
   }
 
   DateTime? _parseDate(String? dateStr) {
-    if (dateStr == null) return null;
+    if (dateStr == null || dateStr.isEmpty) return null;
     try {
-      // Rss dates are typically RFC822
+      // 1. Try standard ISO 8601
       return DateTime.parse(dateStr);
     } catch (_) {
-      // Fallback or custom parsing if needed
-      return null;
+      try {
+        // 2. Try RFC 822 / RSS format (e.g. "Mon, 13 Apr 2026 10:00:00 GMT")
+        // DateFormat doesn't handle named timezones well, so we strip them if numeric offset isn't present
+        final cleanDateStr = dateStr.replaceFirst(RegExp(r' [A-Z]{3,4}$'), '');
+        final format = DateFormat('E, d MMM yyyy HH:mm:ss');
+        return format.parse(cleanDateStr, true);
+      } catch (e) {
+        // Log error silently and return null to hide date instead of crashing
+        return null;
+      }
     }
   }
 }
