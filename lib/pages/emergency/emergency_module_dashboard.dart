@@ -9,6 +9,7 @@ import 'package:peer_support_mlmv/pages/emergency/tabs/emergency_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/emergency_theme_change_widget.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/history_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/plan_page.dart';
+import 'package:peer_support_mlmv/pages/emergency/tabs/info_hub_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/text_scaler_widget.dart';
 import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
 import 'package:peer_support_mlmv/state/fontSizeMode.dart';
@@ -25,7 +26,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
     final theme = Theme.of(context);
     final initialTabIndex = ref.read(emergencyTabIndexProvider);
     final tabController = useTabController(
-      initialLength: 3,
+      initialLength: 4,
       initialIndex: initialTabIndex,
     );
     useListenable(tabController);
@@ -66,6 +67,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
         0 => AppTheme.emergencyPlanColor, // Plan
         1 => AppTheme.emergencyEmergencyColor, // Emergency
         2 => AppTheme.emergencyHistoryColor, // History
+        3 => Colors.blueGrey, // Resources
         _ => theme.colorScheme.primary,
       };
     }
@@ -84,8 +86,8 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
       Widget icon = SvgPicture.asset(
         assetPath,
         colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-        width: 24,
-        height: 24,
+        width: 22,
+        height: 22,
       );
 
       if (index == 2 && isEmergencyLive) {
@@ -97,11 +99,14 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
       }
 
       return Tab(
-        icon: icon,
+        icon: index == 3 
+            ? Icon(Icons.info_outline, color: color, size: 22)
+            : icon,
         child: Text(
           label,
           style: TextStyle(
             color: color,
+            fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
@@ -160,6 +165,11 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
                 assetPath: AppImages.historyImage,
                 label: context.l10n.emergency_tab_history,
               ),
+              buildTab(
+                index: 3,
+                assetPath: '', // Not used for index 3
+                label: context.l10n.emergency_tab_info_hub,
+              ),
             ],
           ),
           Expanded(
@@ -171,6 +181,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
                   PlanPage(),
                   EmergencyPage(),
                   HistoryPage(),
+                  InfoHubPage(),
                 ],
               ),
             ),
