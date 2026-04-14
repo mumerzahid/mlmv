@@ -32,11 +32,16 @@ class GpsLiveTrackingSection extends HookConsumerWidget {
                       .titleSmall
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                if (trackingState.isTracking && trackingState.lastPosition != null)
+                if (trackingState.isTracking && trackingState.lastPosition != null) ...[
                   Text(
                     "Accuracy: ${trackingState.lastPosition!.accuracy.toStringAsFixed(1)}m",
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.green),
                   ),
+                  Text(
+                    "Lat: ${trackingState.lastPosition!.latitude.toStringAsFixed(5)}, Long: ${trackingState.lastPosition!.longitude.toStringAsFixed(5)}",
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ],
             ),
             CommonSwitch(
