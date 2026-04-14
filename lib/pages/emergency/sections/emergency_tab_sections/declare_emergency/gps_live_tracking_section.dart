@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_card.dart';
 import 'package:peer_support_mlmv/widgets/common_switch.dart';
@@ -10,8 +11,8 @@ class GpsLiveTrackingSection extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isTrackingLive = useState<bool>(false);
-    final trackingDuration = useState<String>('1m');
+    final trackingState = ref.watch(locationTrackingProvider);
+    final trackingNotifier = ref.read(locationTrackingProvider.notifier);
 
     final durations = ["1m", "5m", "10m", "1h", "4h"];
 
@@ -21,37 +22,55 @@ class GpsLiveTrackingSection extends HookConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              "GPS Live Tracking",
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "GPS Live Tracking",
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                if (trackingState.isTracking && trackingState.lastPosition != null)
+                  Text(
+                    "Accuracy: ${trackingState.lastPosition!.accuracy.toStringAsFixed(1)}m",
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.green),
+                  ),
+              ],
             ),
             CommonSwitch(
-              value: isTrackingLive.value,
+              value: trackingState.isTracking,
               activeColor: AppTheme.emergencyPlanColor,
               onChanged: (val) {
-                isTrackingLive.value = val;
                 if (val) {
-                  debugPrint("tracking live location for ${trackingDuration.value} much time.");
+                  trackingNotifier.startTracking();
+                } else {
+                  trackingNotifier.stopTracking();
                 }
               },
             ),
           ],
         ),
-        if (isTrackingLive.value) ...[
+        if (trackingState.errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: Text(
+              trackingState.errorMessage!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+        if (trackingState.isTracking) ...[
           const SizedBox(height: 16),
           CommonCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: durations.map((duration) {
-                final isSelected = trackingDuration.value == duration;
+                final isSelected = trackingState.selectedDuration == duration;
                 return InkWell(
                   onTap: () {
-                    trackingDuration.value = duration;
-                    debugPrint("tracking live location for $duration much time.");
+                    trackingNotifier.setDuration(duration);
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: AnimatedContainer(
@@ -78,6 +97,14 @@ class GpsLiveTrackingSection extends HookConsumerWidget {
               }).toList(),
             ),
           ),
+          if (trackingState.trackingEndTime != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8.0, left: 4),
+              child: Text(
+                "Tracking will automatically stop at ${trackingState.trackingEndTime!.hour}:${trackingState.trackingEndTime!.minute.toString().padLeft(2, '0')}",
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+              ),
+            ),
         ],
       ],
     );

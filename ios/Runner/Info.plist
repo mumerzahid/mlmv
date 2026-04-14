@@ -34,12 +34,19 @@
 	<string>Your microphone can be used to send voice messages</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Your photo library can be used to set your profile photo</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is needed to provide precise tracking during an emergency for your safety.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Your location is needed for persistent background tracking during an active emergency, even when the app is minimized.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Your location is needed for background safety tracking during an active emergency.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
 		<string>remote-notification</string>
+		<string>location</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
