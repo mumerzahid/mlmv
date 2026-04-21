@@ -9,6 +9,7 @@ class EmergencyMessageFormatter {
     EmergencyPlan plan, {
     String whoAreYouWith = '',
     String currentSituation = '',
+    String selectedIncident = '',
     List<EmergencyContact> temporaryContacts = const [],
   }) {
     final l10n = context.l10n;
@@ -20,8 +21,9 @@ class EmergencyMessageFormatter {
     // 2. Incident Info
     final localizedIncident = IncidentSelector.getLocalizedIncidentType(
       context,
-      plan.selectedIncident.isNotEmpty ? plan.selectedIncident : 'Other',
+      selectedIncident.isNotEmpty ? selectedIncident : 'Other',
     );
+
     buffer.writeln("Type: $localizedIncident");
 
     // Use dynamic status based on user input

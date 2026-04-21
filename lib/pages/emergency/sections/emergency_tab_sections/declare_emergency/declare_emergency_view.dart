@@ -116,7 +116,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
                   isSubmitting.value = true;
                   
                   final state = ref.read(emergencyPlanStateProvider);
-                  final incidentType = state.plan.selectedIncident;
+                  final incidentType = state.selectedIncident;
                   final type = incidentType.isEmpty ? "Unknown" : incidentType;
 
                   if (state.isEmergencyLive) {

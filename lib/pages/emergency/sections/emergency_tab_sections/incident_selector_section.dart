@@ -50,7 +50,7 @@ class IncidentSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uiState = ref.watch(emergencyPlanStateProvider);
-    final selectedIncident = uiState.plan.selectedIncident;
+    final selectedIncident = uiState.selectedIncident;
 
     return LayoutBuilder(
       builder: (context, constraints) {

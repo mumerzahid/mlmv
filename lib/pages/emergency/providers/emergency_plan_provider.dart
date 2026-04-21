@@ -37,6 +37,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default(false) bool isEmergencyLive,
     String? activeEmergencySessionId,
     @Default([]) List<HistoryLogEntry> historyEntries,
+    @Default('') String selectedIncident,
   }) = _EmergencyPlanUIState;
 }
 
@@ -97,7 +98,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     if (activeSession != null) {
       state = state.copyWith(
         activeEmergencySessionId: activeSession.$1,
-        plan: state.plan.copyWith(selectedIncident: activeSession.$2),
+        selectedIncident: activeSession.$2,
         isEmergencyLive: true,
       );
     }
@@ -141,11 +142,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
   void selectIncident({required String incident}) {
     state = state.copyWith(
-      plan: state.plan.copyWith(
-        selectedIncident: state.plan.selectedIncident == incident ? '' : incident,
-      ),
+      selectedIncident: state.selectedIncident == incident ? '' : incident,
     );
-    _autoSave();
   }
 
   void addContact(EmergencyContact contact) {
@@ -250,7 +248,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.markSessionSafe(userId.value, sessionId);
 
-    final currentIncidentType = state.plan.selectedIncident;
+    final currentIncidentType = state.selectedIncident;
+
     final entry = HistoryLogEntry(
       type: currentIncidentType,
       timestamp: DateTime.now(),
@@ -274,7 +273,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.addEmergencyUpdate(userId.value, sessionId, 'UPDATE', message: message, image: image);
 
-    final currentIncidentType = state.plan.selectedIncident;
+    final currentIncidentType = state.selectedIncident;
+
     final entry = HistoryLogEntry(
       type: currentIncidentType,
       timestamp: DateTime.now(),

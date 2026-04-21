@@ -14,8 +14,9 @@ class IncidentUpdateCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final incidentType = ref.watch(
-      emergencyPlanStateProvider.select((state) => state.plan.selectedIncident),
+      emergencyPlanStateProvider.select((state) => state.selectedIncident),
     );
+
     final notifier = ref.read(emergencyPlanStateProvider.notifier);
     final isSubmitting = useState(false);
 

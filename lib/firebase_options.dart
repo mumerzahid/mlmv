@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '457993106243',
     projectId: 'peer-support-mlmv',
     authDomain: 'peer-support-mlmv.firebaseapp.com',
-    storageBucket: 'peer-support-mlmv.appspot.com',
+    storageBucket: 'peer-support-mlmv.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -60,7 +60,7 @@ class DefaultFirebaseOptions {
     appId: '1:457993106243:android:02fe6c135d3d14b99975f6',
     messagingSenderId: '457993106243',
     projectId: 'peer-support-mlmv',
-    storageBucket: 'peer-support-mlmv.appspot.com',
+    storageBucket: 'peer-support-mlmv.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -68,7 +68,8 @@ class DefaultFirebaseOptions {
     appId: '1:457993106243:ios:210d3071b8f30d649975f6',
     messagingSenderId: '457993106243',
     projectId: 'peer-support-mlmv',
-    storageBucket: 'peer-support-mlmv.appspot.com',
+    storageBucket: 'peer-support-mlmv.firebasestorage.app',
     iosBundleId: 'nz.org.mylifemyvoice.peersupport',
   );
+
 }

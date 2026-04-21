@@ -31,6 +31,8 @@ const String SUPABASE_URL = String.fromEnvironment("SUPABASE_URL");
 // @Assert(SUPABASE_ANON_KEY.length != 0, "SUPABASE_ANON_KEY is empty")
 const String SUPABASE_ANON_KEY = String.fromEnvironment("SUPABASE_ANON_KEY");
 
+const String GEMINI_API_KEY = String.fromEnvironment("GEMINI_API_KEY");
+
 const DEBUG_RIVERPOD_LOGGER = bool.hasEnvironment("DEBUG_RIVERPOD_LOGGER");
 const DEBUG_ACCESSIBILITY = bool.hasEnvironment("DEBUG_ACCESSIBILITY");
 const DEBUG_SEMANTICS = bool.hasEnvironment("DEBUG_SEMANTICS");

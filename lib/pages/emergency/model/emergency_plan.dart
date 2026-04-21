@@ -77,10 +77,8 @@ class EmergencyPlan with _$EmergencyPlan {
 
     // Contacts
     @Default([]) List<EmergencyContact> contacts,
-
-    // Incident Type
-    @Default('') String selectedIncident,
   }) = _EmergencyPlan;
+
 
   factory EmergencyPlan.fromJson(Map<String, dynamic> json) =>
       _$EmergencyPlanFromJson(json);

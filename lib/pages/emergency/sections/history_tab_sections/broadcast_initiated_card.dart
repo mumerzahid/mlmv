@@ -10,8 +10,9 @@ class BroadcastInitiatedCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final incidentType = ref.watch(
-      emergencyPlanStateProvider.select((state) => state.plan.selectedIncident),
+      emergencyPlanStateProvider.select((state) => state.selectedIncident),
     );
+
     final contactCount = ref.watch(
       emergencyPlanStateProvider.select((state) => state.plan.contacts.length),
     );
