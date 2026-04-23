@@ -88,13 +88,6 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
       
       final sessionId = sessionResponse['id'] as String;
 
-      // Create initial STARTED log
-      await client.from('emergency_logs').insert({
-        'emergency_id': sessionId,
-        'user_id': userId,
-        'log_type': 'STARTED',
-      });
-
       return sessionId;
     } catch (e) {
       debugPrint("Error starting session: $e");

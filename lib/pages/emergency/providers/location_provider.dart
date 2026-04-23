@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/logic/location_service.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/state/auth.dart';
 
 /// Represents the state of location tracking
 class LocationTrackingState {
@@ -45,6 +46,7 @@ final locationTrackingProvider =
 class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
   StreamSubscription<Position>? _positionSubscription;
   Timer? _trackingTimer;
+  DateTime? _lastLogTime;
 
   @override
   LocationTrackingState build() {
@@ -103,8 +105,18 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
       ).listen((Position position) {
         state = state.copyWith(lastPosition: position);
         debugPrint('[LocationProvider] Live Update: ${position.latitude}, ${position.longitude}');
-        // This is the point where we would send the location to a backend
-        // e.g., _sendToBackend(position);
+        
+        // Push to Supabase if emergency is live and 5s have passed
+        final isEmergencyLive = ref.read(emergencyPlanStateProvider).isEmergencyLive;
+        final sessionId = ref.read(emergencyPlanStateProvider).activeEmergencySessionId;
+        
+        if (isEmergencyLive && sessionId != null) {
+          final now = DateTime.now();
+          if (_lastLogTime == null || now.difference(_lastLogTime!) >= const Duration(seconds: 15)) {
+            _lastLogTime = now;
+            _sendLogToBackend(sessionId, position);
+          }
+        }
       });
 
       // 3. Set timer for auto-stop
@@ -146,6 +158,23 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
     _positionSubscription = null;
     _trackingTimer?.cancel();
     _trackingTimer = null;
+    _lastLogTime = null;
+  }
+
+  Future<void> _sendLogToBackend(String sessionId, Position position) async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    if (userId == null) return;
+
+    final locationString = "${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}";
+    
+    // We use the same repository as the emergency plan
+    final repo = ref.read(emergencyHistoryRepositoryProvider);
+    await repo.addEmergencyUpdate(
+      userId.value, 
+      sessionId, 
+      'LOCATION', 
+      message: "https://www.google.com/maps?q=${position.latitude},${position.longitude} ($locationString)",
+    );
   }
 
   Duration _parseDuration(String d) {

@@ -36,3 +36,10 @@ const String GEMINI_API_KEY = String.fromEnvironment("GEMINI_API_KEY");
 const DEBUG_RIVERPOD_LOGGER = bool.hasEnvironment("DEBUG_RIVERPOD_LOGGER");
 const DEBUG_ACCESSIBILITY = bool.hasEnvironment("DEBUG_ACCESSIBILITY");
 const DEBUG_SEMANTICS = bool.hasEnvironment("DEBUG_SEMANTICS");
+ 
+const String TWILIO_SID = String.fromEnvironment("TWILIO_SID");
+const String TWILIO_AUTH_TOKEN = String.fromEnvironment("TWILIO_AUTH_TOKEN");
+const String TWILIO_FROM_NUMBER = String.fromEnvironment("TWILIO_FROM_NUMBER");
+const String SENDGRID_API_KEY = String.fromEnvironment("SENDGRID_API_KEY");
+const String SENDGRID_FROM_EMAIL = String.fromEnvironment("SENDGRID_FROM_EMAIL");
+const String SUPABASE_SERVICE_ROLE_KEY = String.fromEnvironment("SUPABASE_SERVICE_ROLE_KEY");

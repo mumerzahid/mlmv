@@ -69,10 +69,31 @@ class IncidentUpdateCard extends HookConsumerWidget {
                 borderRadius: 12,
                 isLoading: isSubmitting.value,
                 onPressed: () async {
-                  isSubmitting.value = true;
-                  await notifier.markEmergencySafe();
-                  if (context.mounted) {
-                    isSubmitting.value = false;
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text("Are you safe?"),
+                      content: const Text("This will end the emergency session and expire the live tracking link for your contacts."),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text("NO, STAY ACTIVE"),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          style: TextButton.styleFrom(foregroundColor: Colors.red),
+                          child: const Text("YES, I AM SAFE"),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  if (confirmed == true) {
+                    isSubmitting.value = true;
+                    await notifier.markEmergencySafe();
+                    if (context.mounted) {
+                      isSubmitting.value = false;
+                    }
                   }
                 },
               ),

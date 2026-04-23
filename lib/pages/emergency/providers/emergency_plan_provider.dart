@@ -2,12 +2,15 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository_impl.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_notification_service.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/state/supabase_client.dart';
+import 'package:peer_support_mlmv/util/env.dart';
 
 part 'emergency_plan_provider.freezed.dart';
 
@@ -219,7 +222,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     state = state.copyWith(isEmergencyLive: value);
   }
 
-  Future<void> startEmergency({required String type}) async {
+  Future<void> startEmergency({required String type, String? fullMessage, String? locationMessage}) async {
     final userId = await ref.read(currentUserIdProvider.future);
     if (userId == null) return;
 
@@ -227,11 +230,44 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     final sessionId = await repo.startSession(userId.value, type);
 
     if (sessionId != null) {
+      final notificationMessage = fullMessage ?? "Who: ${state.whoAreYouWith}\nSituation: ${state.currentSituation}";
+      
+      // Add a log with the SIMPLE string for Supabase
+      await repo.addEmergencyUpdate(
+        userId.value, 
+        sessionId, 
+        'STARTED', 
+        message: "Broadcasted emergency with complete plan",
+      );
+
+      // Trigger Notifications with the FULL message
+      await EmergencyNotificationService.sendEmergencyAlert(
+        senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+        incidentType: type,
+        logType: 'STARTED',
+        message: "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
+        trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
+        contacts: state.plan.contacts,
+      );
+
+      // Also add any attached photos if they were selected in the declare screen
+      if (state.attachedMedia.isNotEmpty) {
+        for (final media in state.attachedMedia) {
+          await repo.addEmergencyUpdate(
+            userId.value, 
+            sessionId, 
+            'ATTACHMENT', 
+            image: media,
+          );
+        }
+      }
+
       final entry = HistoryLogEntry(
         type: type,
         timestamp: DateTime.now(),
         isMarkedSafe: false,
       );
+      
       state = state.copyWith(
         isEmergencyLive: true,
         activeEmergencySessionId: sessionId,
@@ -272,6 +308,16 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     // Send to repository securely allowing image network upload internally
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.addEmergencyUpdate(userId.value, sessionId, 'UPDATE', message: message, image: image);
+
+    // Trigger Notifications (Temporary solution until Firebase billing is enabled)
+    await EmergencyNotificationService.sendEmergencyAlert(
+      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      incidentType: state.selectedIncident.isEmpty ? "Unknown" : state.selectedIncident,
+      logType: 'UPDATE',
+      message: message,
+      trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
+      contacts: state.plan.contacts,
+    );
 
     final currentIncidentType = state.selectedIncident;
 

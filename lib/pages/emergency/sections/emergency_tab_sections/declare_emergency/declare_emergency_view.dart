@@ -4,12 +4,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_header.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/emergency_photos_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/gps_live_tracking_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_message_formatter.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
 
@@ -119,12 +121,33 @@ class DeclareEmergencyView extends HookConsumerWidget {
                   final incidentType = state.selectedIncident;
                   final type = incidentType.isEmpty ? "Unknown" : incidentType;
 
+                  // Get the full formatted message as shown in the preview
+                  final fullMessage = EmergencyMessageFormatter.formatFullMessage(
+                    context, 
+                    state.plan,
+                    whoAreYouWith: state.whoAreYouWith,
+                    currentSituation: state.currentSituation,
+                    selectedIncident: state.selectedIncident,
+                    temporaryContacts: state.temporaryContacts,
+                  );
+
                   if (state.isEmergencyLive) {
                     await notifier.addEmergencyUpdate(
                       message: "Update broadcast sent for: $type",
                     );
                   } else {
-                    await notifier.startEmergency(type: type);
+                    // Get initial location if available from locationTrackingProvider
+                    final location = ref.read(locationTrackingProvider).lastPosition;
+                    String? locationMessage;
+                    if (location != null) {
+                      locationMessage = "Initial Location: https://www.google.com/maps?q=${location.latitude},${location.longitude}";
+                    }
+
+                    await notifier.startEmergency(
+                      type: type, 
+                      fullMessage: fullMessage,
+                      locationMessage: locationMessage,
+                    );
                   }
 
                   if (context.mounted) {
