@@ -86,7 +86,7 @@ class EmergencyContactsSection extends HookConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(contact.name),
                 subtitle: Text(
-                    '${contact.relation} ${contact.phone.isNotEmpty ? '• ${contact.phone}' : ''}',
+                  '${contact.relation}${contact.phone.isNotEmpty ? ' • ${contact.phone}' : ''}${contact.email.isNotEmpty ? ' • ${contact.email}' : ''}',
                 ),
 
                 trailing: Row(

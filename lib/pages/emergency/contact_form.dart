@@ -68,6 +68,17 @@ class ContactForm extends HookWidget {
             controller: emailController,
             textInputAction: TextInputAction.next,
             keyboardType: TextInputType.emailAddress,
+            validator: (String? val) {
+              if (val == null || val.isEmpty) {
+                return context.l10n.emergency_contact_email_required;
+              }
+              if (!RegExp(
+                r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
+              ).hasMatch(val)) {
+                return context.l10n.emergency_contact_email_invalid;
+              }
+              return null;
+            },
           ),
           CommonTextField(
             label: "",

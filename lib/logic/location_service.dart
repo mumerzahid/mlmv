@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
 class LocationService {
   /// Request permissions and return whether they were granted
@@ -93,5 +94,28 @@ class LocationService {
     return Geolocator.getPositionStream(locationSettings: locationSettings).handleError((error) {
       debugPrint('[GPS] Stream Error: $error');
     });
+  }
+
+  /// Convert coordinates to a readable address
+  static Future<String?> getAddressFromLatLng(double lat, double lng) async {
+    try {
+      final placemarks = await placemarkFromCoordinates(lat, lng);
+      if (placemarks.isNotEmpty) {
+        final place = placemarks.first;
+        // Format: Name, Street, Sublocality, Locality, PostalCode, Country
+        final parts = [
+          if (place.name != null && place.name!.isNotEmpty) place.name,
+          if (place.street != null && place.street!.isNotEmpty && place.street != place.name) place.street,
+          if (place.subLocality != null && place.subLocality!.isNotEmpty) place.subLocality,
+          if (place.locality != null && place.locality!.isNotEmpty) place.locality,
+          if (place.administrativeArea != null && place.administrativeArea!.isNotEmpty) place.administrativeArea,
+          if (place.country != null && place.country!.isNotEmpty) place.country,
+        ];
+        return parts.join(', ');
+      }
+    } catch (e) {
+      debugPrint('[GPS] Reverse geocoding error: $e');
+    }
+    return null;
   }
 }

@@ -10,6 +10,7 @@ class EmergencyMessageFormatter {
     String whoAreYouWith = '',
     String currentSituation = '',
     String selectedIncident = '',
+    String currentLocationAddress = 'Unknown',
     List<EmergencyContact> temporaryContacts = const [],
   }) {
     final l10n = context.l10n;
@@ -36,7 +37,7 @@ class EmergencyMessageFormatter {
         ? currentSituation.trim()
         : "No additional details provided";
     buffer.writeln("CONTEXT: $contextText");
-    buffer.writeln("LOCATION: Unknown");
+    buffer.writeln("LOCATION: $currentLocationAddress");
     buffer.writeln();
 
     // 3. User Primary Info

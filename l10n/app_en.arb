@@ -569,6 +569,8 @@
     "emergency_contact_type_colleague": "Colleague",
     "emergency_contact_type_other": "Other",
     "emergency_contact_email_hint": "Email",
+    "emergency_contact_email_required": "Email is required",
+    "emergency_contact_email_invalid": "Invalid email format",
     "emergency_contact_phone_hint": "Phone",
     "emergency_contact_phone_required": "Phone is required",
     "emergency_contact_save_add_another": "Save and add another",

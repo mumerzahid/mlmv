@@ -133,6 +133,17 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
         errorMessage: null,
         trackingEndTime: endTime,
       );
+
+      // 4. Update address if available
+      if (initialPosition != null) {
+        final address = await LocationService.getAddressFromLatLng(
+          initialPosition.latitude,
+          initialPosition.longitude,
+        );
+        if (address != null) {
+          ref.read(emergencyPlanStateProvider.notifier).updateCurrentLocationAddress(address: address);
+        }
+      }
       
       debugPrint('[LocationProvider] Tracking started for ${state.selectedDuration}. End time: $endTime');
     } catch (e) {
@@ -151,6 +162,29 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
       isTracking: false,
       trackingEndTime: null,
     );
+  }
+
+  /// One-time fetch for initial location and address
+  Future<void> fetchInitialLocation() async {
+    debugPrint('[LocationProvider] Fetching initial location...');
+    final hasPermission = await LocationService.handlePermission();
+    if (!hasPermission) return;
+
+    try {
+      final position = await LocationService.getCurrentPosition();
+      if (position != null) {
+        state = state.copyWith(lastPosition: position);
+        final address = await LocationService.getAddressFromLatLng(
+          position.latitude,
+          position.longitude,
+        );
+        if (address != null) {
+          ref.read(emergencyPlanStateProvider.notifier).updateCurrentLocationAddress(address: address);
+        }
+      }
+    } catch (e) {
+      debugPrint('[LocationProvider] Error fetching initial location: $e');
+    }
   }
 
   void _stopTrackingInternal() {

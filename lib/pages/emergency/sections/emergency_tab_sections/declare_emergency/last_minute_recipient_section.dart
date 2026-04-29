@@ -33,7 +33,9 @@ class LastMinuteRecipientSection extends HookConsumerWidget {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text(contact.name),
-              subtitle: Text('${contact.relation} • ${contact.phone}'),
+              subtitle: Text(
+                '${contact.relation} • ${contact.phone}${contact.email.isNotEmpty ? ' • ${contact.email}' : ''}',
+              ),
               trailing: IconButton(
                 tooltip: "Remove temporary contact",
                 icon: const Icon(Icons.remove_circle, color: Colors.red),

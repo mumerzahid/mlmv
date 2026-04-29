@@ -41,6 +41,7 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     String? activeEmergencySessionId,
     @Default([]) List<HistoryLogEntry> historyEntries,
     @Default('') String selectedIncident,
+    @Default('Unknown') String currentLocationAddress,
   }) = _EmergencyPlanUIState;
 }
 
@@ -190,6 +191,10 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
   void updateCurrentSituation({required String value}) {
     state = state.copyWith(currentSituation: value);
+  }
+
+  void updateCurrentLocationAddress({required String address}) {
+    state = state.copyWith(currentLocationAddress: address);
   }
 
   void addTemporaryContact({required EmergencyContact contact}) {

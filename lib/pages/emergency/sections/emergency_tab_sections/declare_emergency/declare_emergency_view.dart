@@ -32,6 +32,13 @@ class DeclareEmergencyView extends HookConsumerWidget {
       text: ref.read(emergencyPlanStateProvider).currentSituation,
     );
     final isSubmitting = useState(false);
+    final locationNotifier = ref.read(locationTrackingProvider.notifier);
+
+    useEffect(() {
+      // Trigger initial location fetch on view entry
+      Future.microtask(() => locationNotifier.fetchInitialLocation());
+      return null;
+    }, []);
 
     return SingleChildScrollView(
       child: Padding(
@@ -128,6 +135,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
                     whoAreYouWith: state.whoAreYouWith,
                     currentSituation: state.currentSituation,
                     selectedIncident: state.selectedIncident,
+                    currentLocationAddress: state.currentLocationAddress,
                     temporaryContacts: state.temporaryContacts,
                   );
 
