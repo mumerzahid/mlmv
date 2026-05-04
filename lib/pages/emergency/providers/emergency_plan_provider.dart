@@ -227,7 +227,12 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     state = state.copyWith(isEmergencyLive: value);
   }
 
-  Future<void> startEmergency({required String type, String? fullMessage, String? locationMessage}) async {
+  Future<void> startEmergency({
+    required String type, 
+    String? fullMessage, 
+    String? locationMessage,
+    bool isTrackingEnabled = true,
+  }) async {
     final userId = await ref.read(currentUserIdProvider.future);
     if (userId == null) return;
 
@@ -270,6 +275,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
         contacts: state.plan.contacts,
         imageUrls: imageUrls,
+        showTrackingUrl: isTrackingEnabled,
       );
 
       final entry = HistoryLogEntry(
@@ -308,7 +314,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     );
   }
 
-  Future<void> addEmergencyUpdate({String? message, MediaItem? image}) async {
+  Future<void> addEmergencyUpdate({String? message, MediaItem? image, bool isTrackingEnabled = true}) async {
     if (message == null && image == null) return;
     
     final userId = await ref.read(currentUserIdProvider.future);
@@ -328,6 +334,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
       contacts: state.plan.contacts,
       imageUrls: publicUrl != null ? [publicUrl] : null,
+      showTrackingUrl: isTrackingEnabled,
     );
 
     final currentIncidentType = state.selectedIncident;
@@ -344,7 +351,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     );
   }
 
-  Future<void> broadcastLiveUpdate({required String type, required String fullMessage}) async {
+  Future<void> broadcastLiveUpdate({required String type, required String fullMessage, bool isTrackingEnabled = true}) async {
     final userId = await ref.read(currentUserIdProvider.future);
     final sessionId = state.activeEmergencySessionId;
     if (userId == null || sessionId == null) return;
@@ -384,6 +391,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
       contacts: state.plan.contacts,
       imageUrls: imageUrls,
+      showTrackingUrl: isTrackingEnabled,
     );
 
     // Clear attached media after broadcast

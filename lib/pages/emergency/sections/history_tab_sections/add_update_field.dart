@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
@@ -37,6 +38,7 @@ class AddUpdateField extends HookConsumerWidget {
       await ref.read(emergencyPlanStateProvider.notifier).addEmergencyUpdate(
             message: text.isNotEmpty ? text : null,
             image: image,
+            isTrackingEnabled: ref.read(locationTrackingProvider).isTracking,
           );
 
       if (context.mounted) {

@@ -143,6 +143,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
                     await notifier.broadcastLiveUpdate(
                       type: type,
                       fullMessage: fullMessage,
+                      isTrackingEnabled: ref.read(locationTrackingProvider).isTracking,
                     );
                   } else {
                     // Get initial location if available from locationTrackingProvider
@@ -156,6 +157,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
                       type: type, 
                       fullMessage: fullMessage,
                       locationMessage: locationMessage,
+                      isTrackingEnabled: ref.read(locationTrackingProvider).isTracking,
                     );
                   }
 

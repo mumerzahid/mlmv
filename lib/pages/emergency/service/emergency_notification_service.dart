@@ -14,6 +14,7 @@ class EmergencyNotificationService {
     List<String>? imageUrls,
     required String trackingUrl,
     required List<EmergencyContact> contacts,
+    bool showTrackingUrl = true,
   }) async {
     debugPrint('[NotificationService] STARTING sendEmergencyAlert');
     debugPrint('[NotificationService] Sender: $senderName, Type: $incidentType, Contacts Count: ${contacts.length}');
@@ -28,8 +29,11 @@ class EmergencyNotificationService {
     debugPrint('[NotificationService] SENDGRID_KEY Present: ${SENDGRID_API_KEY.isNotEmpty}');
 
     // 1. Prepare SHORTER SMS Text (Cost Protection)
-    // Only include the critical alert and the link.
-    final smsText = "EMERGENCY ALERT from $senderName!\nIncident: $incidentType\n\nTRACK LIVE: $trackingUrl";
+    // Only include the critical alert and the link if tracking is enabled.
+    String smsText = "EMERGENCY ALERT from $senderName!\nIncident: $incidentType";
+    if (showTrackingUrl) {
+      smsText += "\n\nTRACK LIVE: $trackingUrl";
+    }
 
     // 2. Prepare Email Text (Keep the FULL plan for detail)
     // final emailText = "EMERGENCY ALERT from $senderName!\nType: $incidentType\nStatus: $logType${message != null ? "\nUpdate: $message" : ""}\n\nTrack Live Location: $trackingUrl";
@@ -58,6 +62,7 @@ class EmergencyNotificationService {
           message: message,
           imageUrls: imageUrls,
           trackingUrl: trackingUrl,
+          showTrackingUrl: showTrackingUrl,
         ));
       } else {
         debugPrint('[NotificationService] Skipping Email for ${contact.name}: ${contact.email.isEmpty ? 'No Email' : 'No SendGrid Key'}');
@@ -106,6 +111,7 @@ class EmergencyNotificationService {
     String? message,
     required String trackingUrl,
     List<String>? imageUrls,
+    bool showTrackingUrl = true,
   }) async {
     final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
     debugPrint('[SendGrid] Sending Email to: $to');
@@ -136,11 +142,13 @@ class EmergencyNotificationService {
         <p><strong>Status:</strong> $logType</p>
         ${message != null ? "<p><strong>Update:</strong> $message</p>" : ""}
         
+        ${showTrackingUrl ? '''
         <div style="margin: 25px 0;">
           <a href="$trackingUrl" style="background-color: red; color: white; padding: 15px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
             VIEW LIVE TRACKING & MAP
           </a>
         </div>
+        ''' : ''}
 
         $imagesHtml
         <hr/>
