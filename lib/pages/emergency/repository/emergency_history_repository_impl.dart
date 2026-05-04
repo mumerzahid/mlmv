@@ -96,17 +96,18 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
   }
 
   @override
-  Future<void> addEmergencyUpdate(
+  Future<String?> addEmergencyUpdate(
     String userId, 
     String sessionId, 
     String logType, 
     {String? message, MediaItem? image}
   ) async {
     final client = supabaseClient;
-    if (client == null) return;
+    if (client == null) return null;
 
     try {
       String? remoteMediaPath;
+      String? publicUrl;
 
       // Upload image if present
       if (image != null && image.path.isNotEmpty) {
@@ -123,6 +124,7 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
           );
           
           remoteMediaPath = storagePath;
+          publicUrl = client.storage.from('emergency_media').getPublicUrl(storagePath);
         }
       }
 
@@ -135,8 +137,10 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
         'media_path': remoteMediaPath,
       });
 
+      return publicUrl;
     } catch (e, stacktrace) {
       debugPrint("Error adding emergency update: $e \n $stacktrace");
+      return null;
     }
   }
 

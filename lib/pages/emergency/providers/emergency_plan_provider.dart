@@ -245,7 +245,23 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         message: "Broadcasted emergency with complete plan",
       );
 
-      // Trigger Notifications with the FULL message
+      // 2. Prepare any attached photos FIRST to get public URLs for the initial alert
+      final List<String> imageUrls = [];
+      if (state.attachedMedia.isNotEmpty) {
+        for (final media in state.attachedMedia) {
+          final publicUrl = await repo.addEmergencyUpdate(
+            userId.value, 
+            sessionId, 
+            'ATTACHMENT', 
+            image: media,
+          );
+          if (publicUrl != null) {
+            imageUrls.add(publicUrl);
+          }
+        }
+      }
+
+      // 3. Trigger Notifications with the FULL message AND public image URLs
       await EmergencyNotificationService.sendEmergencyAlert(
         senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
         incidentType: type,
@@ -253,19 +269,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         message: "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
         trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
         contacts: state.plan.contacts,
+        imageUrls: imageUrls,
       );
-
-      // Also add any attached photos if they were selected in the declare screen
-      if (state.attachedMedia.isNotEmpty) {
-        for (final media in state.attachedMedia) {
-          await repo.addEmergencyUpdate(
-            userId.value, 
-            sessionId, 
-            'ATTACHMENT', 
-            image: media,
-          );
-        }
-      }
 
       final entry = HistoryLogEntry(
         type: type,
@@ -312,7 +317,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
     // Send to repository securely allowing image network upload internally
     final repo = ref.read(emergencyHistoryRepositoryProvider);
-    await repo.addEmergencyUpdate(userId.value, sessionId, 'UPDATE', message: message, image: image);
+    final publicUrl = await repo.addEmergencyUpdate(userId.value, sessionId, 'UPDATE', message: message, image: image);
 
     // Trigger Notifications (Temporary solution until Firebase billing is enabled)
     await EmergencyNotificationService.sendEmergencyAlert(
@@ -322,6 +327,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       message: message,
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
       contacts: state.plan.contacts,
+      imageUrls: publicUrl != null ? [publicUrl] : null,
     );
 
     final currentIncidentType = state.selectedIncident;

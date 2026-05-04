@@ -12,7 +12,8 @@ abstract class EmergencyHistoryRepository {
 
   /// Adds a new update to an existing session.
   /// Handles uploading media if present.
-  Future<void> addEmergencyUpdate(
+  /// Returns the public URL of the uploaded image if successful.
+  Future<String?> addEmergencyUpdate(
     String userId, 
     String sessionId, 
     String logType, 

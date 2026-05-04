@@ -11,7 +11,7 @@ class EmergencyNotificationService {
     required String incidentType,
     required String logType,
     String? message,
-    String? imageUrl,
+    List<String>? imageUrls,
     required String trackingUrl,
     required List<EmergencyContact> contacts,
   }) async {
@@ -32,7 +32,7 @@ class EmergencyNotificationService {
     final smsText = "EMERGENCY ALERT from $senderName!\nIncident: $incidentType\n\nTRACK LIVE: $trackingUrl";
 
     // 2. Prepare Email Text (Keep the FULL plan for detail)
-    final emailText = "EMERGENCY ALERT from $senderName!\nType: $incidentType\nStatus: $logType${message != null ? "\nUpdate: $message" : ""}\n\nTrack Live Location: $trackingUrl";
+    // final emailText = "EMERGENCY ALERT from $senderName!\nType: $incidentType\nStatus: $logType${message != null ? "\nUpdate: $message" : ""}\n\nTrack Live Location: $trackingUrl";
 
     final List<Future> requests = [];
 
@@ -56,7 +56,7 @@ class EmergencyNotificationService {
           incidentType: incidentType,
           logType: logType,
           message: message,
-          imageUrl: imageUrl,
+          imageUrls: imageUrls,
           trackingUrl: trackingUrl,
         ));
       } else {
@@ -105,11 +105,29 @@ class EmergencyNotificationService {
     required String logType,
     String? message,
     required String trackingUrl,
-    String? imageUrl,
+    List<String>? imageUrls,
   }) async {
     final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
     debugPrint('[SendGrid] Sending Email to: $to');
     
+    // Construct images HTML
+    String imagesHtml = '';
+    if (imageUrls != null && imageUrls.isNotEmpty) {
+      imagesHtml = '<p><strong>Photos:</strong></p><div style="display: flex; flex-wrap: wrap; gap: 10px;">';
+      for (int i = 0; i < imageUrls.length; i++) {
+        final url = imageUrls[i];
+        imagesHtml += '''
+          <div style="margin-bottom: 20px;">
+            <img src="$url" style="max-width: 100%; border-radius: 5px; border: 1px solid #ddd; display: block; margin-bottom: 5px;"/>
+            <a href="$url" style="font-size: 12px; color: #cc0000; text-decoration: underline;">
+              If image is not displaying, click here to view Photo ${i + 1}
+            </a>
+          </div>
+        ''';
+      }
+      imagesHtml += '</div>';
+    }
+
     final htmlContent = '''
       <div style="font-family: sans-serif; padding: 20px; border: 2px solid red; border-radius: 10px; max-width: 600px;">
         <h2 style="color: red; margin-top: 0;">EMERGENCY ALERT</h2>
@@ -124,7 +142,7 @@ class EmergencyNotificationService {
           </a>
         </div>
 
-        ${imageUrl != null ? "<p><strong>Photos:</strong><br/><img src=\"$imageUrl\" style=\"max-width: 100%; border-radius: 5px;\"/></p>" : ""}
+        $imagesHtml
         <hr/>
         <p style="font-size: 12px; color: #666;">This is an automated emergency notification from the Peer Support app.</p>
       </div>
