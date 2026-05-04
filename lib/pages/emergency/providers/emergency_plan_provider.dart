@@ -324,7 +324,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
       incidentType: state.selectedIncident.isEmpty ? "Unknown" : state.selectedIncident,
       logType: 'UPDATE',
-      message: message,
+      message: message ?? (image != null ? "Shared a photo" : null),
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
       contacts: state.plan.contacts,
       imageUrls: publicUrl != null ? [publicUrl] : null,
@@ -342,6 +342,52 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     state = state.copyWith(
       historyEntries: [entry, ...state.historyEntries],
     );
+  }
+
+  Future<void> broadcastLiveUpdate({required String type, required String fullMessage}) async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    final sessionId = state.activeEmergencySessionId;
+    if (userId == null || sessionId == null) return;
+
+    final repo = ref.read(emergencyHistoryRepositoryProvider);
+
+    // 1. Add log entry for the broadcast
+    await repo.addEmergencyUpdate(
+      userId.value, 
+      sessionId, 
+      'UPDATE', 
+      message: "Manual broadcast with latest situation/context",
+    );
+
+    // 2. Prepare any attached photos FIRST to get public URLs
+    final List<String> imageUrls = [];
+    if (state.attachedMedia.isNotEmpty) {
+      for (final media in state.attachedMedia) {
+        final publicUrl = await repo.addEmergencyUpdate(
+          userId.value, 
+          sessionId, 
+          'ATTACHMENT', 
+          image: media,
+        );
+        if (publicUrl != null) {
+          imageUrls.add(publicUrl);
+        }
+      }
+    }
+
+    // 3. Trigger Notifications with the FULL message AND public image URLs
+    await EmergencyNotificationService.sendEmergencyAlert(
+      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      incidentType: type,
+      logType: 'UPDATE',
+      message: fullMessage,
+      trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
+      contacts: state.plan.contacts,
+      imageUrls: imageUrls,
+    );
+
+    // Clear attached media after broadcast
+    state = state.copyWith(attachedMedia: []);
   }
 }
 

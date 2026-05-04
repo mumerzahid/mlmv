@@ -140,8 +140,9 @@ class DeclareEmergencyView extends HookConsumerWidget {
                   );
 
                   if (state.isEmergencyLive) {
-                    await notifier.addEmergencyUpdate(
-                      message: "Update broadcast sent for: $type",
+                    await notifier.broadcastLiveUpdate(
+                      type: type,
+                      fullMessage: fullMessage,
                     );
                   } else {
                     // Get initial location if available from locationTrackingProvider

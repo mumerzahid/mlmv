@@ -238,7 +238,15 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
                 </a>
               </div>
 
-              ${imageUrl ? `<p><strong>Photos:</strong><br/><img src="${imageUrl}" style="max-width: 100%; border-radius: 5px;"/></p>` : ''}
+              ${imageUrl ? `
+                <p><strong>Photos:</strong></p>
+                <div style="margin-bottom: 20px;">
+                  <img src="${imageUrl}" style="max-width: 100%; border-radius: 5px; border: 1px solid #ddd; display: block; margin-bottom: 5px;"/>
+                  <a href="${imageUrl}" style="font-size: 12px; color: #cc0000; text-decoration: underline;">
+                    If image is not displaying, click here to view Photo
+                  </a>
+                </div>
+              ` : ''}
               <hr/>
               <p style="font-size: 12px; color: #666;">This is an automated emergency notification from the Peer Support app.</p>
             </div>
