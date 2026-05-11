@@ -278,16 +278,27 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         showTrackingUrl: isTrackingEnabled,
       );
 
-      final entry = HistoryLogEntry(
-        type: type,
-        timestamp: DateTime.now(),
-        isMarkedSafe: false,
-      );
-      
+      final now = DateTime.now();
+      final List<HistoryLogEntry> newEntries = [
+        HistoryLogEntry(
+          type: type,
+          timestamp: now,
+          isMarkedSafe: false,
+          updateMessage: "Broadcasted emergency with complete plan",
+        ),
+        ...state.attachedMedia.map((media) => HistoryLogEntry(
+              type: type,
+              timestamp: now.add(const Duration(milliseconds: 1)),
+              isMarkedSafe: false,
+              updateImage: media,
+            )),
+      ];
+
       state = state.copyWith(
         isEmergencyLive: true,
         activeEmergencySessionId: sessionId,
-        historyEntries: [entry, ...state.historyEntries],
+        attachedMedia: [], // Clear photos after successful broadcast
+        historyEntries: [...newEntries, ...state.historyEntries],
       );
     }
   }
@@ -394,8 +405,28 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       showTrackingUrl: isTrackingEnabled,
     );
 
+    // 4. Update local history entries for immediate feedback
+    final now = DateTime.now();
+    final List<HistoryLogEntry> newEntries = [
+      HistoryLogEntry(
+        type: type,
+        timestamp: now,
+        isMarkedSafe: false,
+        updateMessage: "Manual broadcast with latest situation/context",
+      ),
+      ...state.attachedMedia.map((media) => HistoryLogEntry(
+            type: type,
+            timestamp: now.add(const Duration(milliseconds: 1)),
+            isMarkedSafe: false,
+            updateImage: media,
+          )),
+    ];
+
     // Clear attached media after broadcast
-    state = state.copyWith(attachedMedia: []);
+    state = state.copyWith(
+      attachedMedia: [],
+      historyEntries: [...newEntries, ...state.historyEntries],
+    );
   }
 }
 
