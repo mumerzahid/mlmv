@@ -23,6 +23,7 @@ import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream_chat;
 import 'package:peer_support_mlmv/widgets/FocusHighlightOverlay.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:peer_support_mlmv/firebase_options.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final focusRect = ValueNotifier<Rect?>(null);
 
@@ -31,6 +32,10 @@ void main() async {
   if (kIsWeb) {
     GoogleFonts.config.allowRuntimeFetching = false;
   }
+
+  // Load environment variables from the project's `.env` file so they are
+  // available at runtime via `dotenv.env` and via the getters in `util/env.dart`.
+  await dotenv.load(fileName: '.env');
 
   await SentryFlutter.init(
     (options) {
@@ -47,9 +52,27 @@ void main() async {
 
       // await initializeSupabase();
 
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      // Some plugins or test code may initialize the default Firebase app
+      // earlier. Try to use an existing default app first, otherwise
+      // initialize one. There are race conditions where another initializer
+      // might create the app between our check and initializeApp() — handle
+      // that by catching the duplicate-app error and continuing.
+      try {
+        Firebase.app(); // throws if no default app
+      } catch (err) {
+        try {
+          await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          );
+        } catch (e) {
+          final msg = e.toString();
+          if (msg.contains('duplicate-app') || msg.contains('already exists')) {
+            // Another initializer created the default app concurrently — that's fine.
+          } else {
+            rethrow;
+          }
+        }
+      }
 
       // RemoteMessage? initialMessage =
       //     await FirebaseMessaging.instance.getInitialMessage();
@@ -91,7 +114,7 @@ class WrapperApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
-      observers: const [
+      observers: [
         if (kDebugMode && DEBUG_RIVERPOD_LOGGER) ProviderLogger(),
       ],
       child: child,
