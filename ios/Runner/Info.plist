@@ -19,27 +19,27 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>$(FLUTTER_BUILD_NAME)</string>
+	<string>1.3.0</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Your camera can be used to take a profile photo</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Your microphone can be used to send voice messages</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Your photo library can be used to set your profile photo</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is needed to provide precise tracking during an emergency for your safety.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Your location is needed for persistent background tracking during an active emergency, even when the app is minimized.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Your location is needed for background safety tracking during an active emergency.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is needed to provide precise tracking during an emergency for your safety.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Your microphone can be used to send voice messages</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Your photo library can be used to set your profile photo</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

@@ -1,5 +1,10 @@
+# Use the git-based Specs repo as a fallback to the CDN to avoid HTTP/2 CDN errors
+# This can be slower on first run (it clones the Specs repo) but bypasses CDN HTTP/2 issues.
+source 'https://github.com/CocoaPods/Specs.git'
+source 'https://cdn.cocoapods.org/'
+
 # Uncomment this line to define a global platform for your project
-platform :ios, '12.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
