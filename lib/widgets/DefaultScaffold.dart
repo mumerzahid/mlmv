@@ -35,15 +35,15 @@ enum NavigationItem {
     Icons.forum_outlined,
     NamedRoute.forum,
   ),
-  Emergency(
-    Icons.emergency,
-    Icons.emergency_outlined,
-    NamedRoute.emergency,
-  ),
   MyChats(
     Icons.chat_bubble,
     Icons.chat_bubble_outline,
     NamedRoute.chats,
+  ),
+  Emergency(
+    Icons.emergency,
+    Icons.emergency_outlined,
+    NamedRoute.emergency,
   ),
   MyProfile(
     Icons.account_circle,
