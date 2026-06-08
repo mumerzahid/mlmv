@@ -273,9 +273,11 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         logType: 'STARTED',
         message: "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
         trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-        contacts: state.plan.contacts,
+        contacts: [...state.plan.contacts, ...state.temporaryContacts],
         imageUrls: imageUrls,
         showTrackingUrl: isTrackingEnabled,
+        sendSms: state.sendSms,
+        sendEmail: state.sendEmail,
       );
 
       final now = DateTime.now();
@@ -346,6 +348,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       contacts: state.plan.contacts,
       imageUrls: publicUrl != null ? [publicUrl] : null,
       showTrackingUrl: isTrackingEnabled,
+      sendSms: state.sendSms,
+      sendEmail: state.sendEmail,
     );
 
     final currentIncidentType = state.selectedIncident;
@@ -400,9 +404,11 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       logType: 'UPDATE',
       message: fullMessage,
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-      contacts: state.plan.contacts,
+      contacts: [...state.plan.contacts, ...state.temporaryContacts],
       imageUrls: imageUrls,
       showTrackingUrl: isTrackingEnabled,
+      sendSms: state.sendSms,
+      sendEmail: state.sendEmail,
     );
 
     // 4. Update local history entries for immediate feedback

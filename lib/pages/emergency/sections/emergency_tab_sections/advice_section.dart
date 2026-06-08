@@ -18,39 +18,41 @@ class AdviceSection extends ConsumerWidget {
     final selectedIncident = uiState.selectedIncident;
     final adviceAsync = ref.watch(emergencyAdviceProvider);
 
-    if (selectedIncident.isEmpty) {
-      return Center(
-        child: Text(
-          context.l10n.select_type_above_to_see_advice,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      );
-    }
+    // if (selectedIncident.isEmpty) {
+    //   return Center(
+    //     child: Text(
+    //       context.l10n.select_type_above_to_see_advice,
+    //       style: Theme.of(context).textTheme.bodySmall,
+    //     ),
+    //   );
+    // }
 
     return Column(
       children: [
-        adviceAsync.when(
-          data: (advice) {
-            if (advice == null) return const SizedBox.shrink();
-            return _AdviceContent(advice: advice);
-          },
-          loading: () => const LoadingShimmer(height: 300),
-          error: (e, s) {
-            debugPrint(e.toString());
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                "Could not load safety advice. Please proceed with caution. Error: $e",
-                style: const TextStyle(color: Colors.red),
-              ),
-            );
-          }
-        ),
-        const SizedBox(height: 16),
+        /// Just hide this section for now by clioent post
+        // adviceAsync.when(
+        //   data: (advice) {
+        //     if (advice == null) return const SizedBox.shrink();
+        //     return _AdviceContent(advice: advice);
+        //   },
+        //   loading: () => const LoadingShimmer(height: 300),
+        //   error: (e, s) {
+        //     debugPrint(e.toString());
+        //     return Container(
+        //       padding: const EdgeInsets.all(16),
+        //       decoration: BoxDecoration(
+        //         border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+        //         borderRadius: BorderRadius.circular(12),
+        //       ),
+        //       child: Text(
+        //         "Could not load safety advice. Please proceed with caution. Error: $e",
+        //         style: const TextStyle(color: Colors.red),
+        //       ),
+        //     );
+        //   }
+        // ),
+        // const SizedBox(height: 16),
+        /// Declare Emergency Button
         SizedBox(
           width: double.maxFinite,
           child: CommonElevatedButton(

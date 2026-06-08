@@ -185,6 +185,7 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
     final chatTheme = stream_chat.StreamChatThemeData.fromTheme(theme);
 
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       showSemanticsDebugger: DEBUG_SEMANTICS,
       title: 'Peer Support - My Life My Voice',
       builder: (context, child) {

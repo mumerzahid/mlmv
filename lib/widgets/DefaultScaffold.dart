@@ -6,6 +6,7 @@ import 'package:peer_support_mlmv/pages/forum/state/forum_state.dart';
 import 'package:peer_support_mlmv/pages/forum/state/showcase.dart';
 import 'package:peer_support_mlmv/pages/forum/widgets/new_post_button.dart';
 import 'package:peer_support_mlmv/pages/forum/widgets/refresh_button.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
 import 'package:peer_support_mlmv/util/router.dart';
@@ -115,8 +116,13 @@ class DefaultScaffold extends HookConsumerWidget {
     final showRail =
         MediaQuery.sizeOf(context).width > AppTheme.maxContentWidth + railWidth;
 
-    onNavIndexSelected(int value) =>
-        router.goTyped(NavigationItem.values[value].route);
+    onNavIndexSelected(int value) {
+      final item = NavigationItem.values[value];
+      if (item == NavigationItem.Emergency) {
+        ref.read(emergencyTabIndexProvider.notifier).state = 0;
+      }
+      router.goTyped(item.route);
+    }
 
     final navigationRail = Container(
       decoration: BoxDecoration(

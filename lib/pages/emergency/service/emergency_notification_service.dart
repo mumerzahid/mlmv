@@ -15,6 +15,8 @@ class EmergencyNotificationService {
     required String trackingUrl,
     required List<EmergencyContact> contacts,
     bool showTrackingUrl = true,
+    bool sendSms = true,
+    bool sendEmail = true,
   }) async {
     debugPrint('[NotificationService] STARTING sendEmergencyAlert');
     debugPrint('[NotificationService] Sender: $senderName, Type: $incidentType, Contacts Count: ${contacts.length}');
@@ -27,6 +29,7 @@ class EmergencyNotificationService {
     // Log environment variable status (masked)
     debugPrint('[NotificationService] TWILIO_SID Present: ${TWILIO_SID.isNotEmpty}');
     debugPrint('[NotificationService] SENDGRID_KEY Present: ${SENDGRID_API_KEY.isNotEmpty}');
+    debugPrint('[NotificationService] sendSms: $sendSms, sendEmail: $sendEmail');
 
     // 1. Prepare SHORTER SMS Text (Cost Protection)
     // Only include the critical alert and the link if tracking is enabled.
@@ -44,15 +47,18 @@ class EmergencyNotificationService {
       debugPrint('[NotificationService] Processing contact: ${contact.name}');
       
       // 1. Send SMS via Twilio
-      if (contact.phone.isNotEmpty && TWILIO_SID.isNotEmpty) {
+      if (sendSms && contact.phone.isNotEmpty && TWILIO_SID.isNotEmpty) {
         debugPrint('[NotificationService] Queueing SMS to: ${contact.phone} (Length: ${smsText.length})');
         requests.add(_sendSms(contact.phone, smsText));
       } else {
-        debugPrint('[NotificationService] Skipping SMS for ${contact.name}: ${contact.phone.isEmpty ? 'No Phone' : 'No Twilio SID'}');
+        debugPrint(
+          '[NotificationService] Skipping SMS for ${contact.name}: '
+          '${!sendSms ? 'SMS disabled' : contact.phone.isEmpty ? 'No Phone' : 'No Twilio SID'}',
+        );
       }
 
       // 2. Send Email via SendGrid
-      if (contact.email.isNotEmpty && SENDGRID_API_KEY.isNotEmpty) {
+      if (sendEmail && contact.email.isNotEmpty && SENDGRID_API_KEY.isNotEmpty) {
         debugPrint('[NotificationService] Queueing Email to: ${contact.email}');
         requests.add(_sendEmail(
           to: contact.email,
@@ -65,7 +71,10 @@ class EmergencyNotificationService {
           showTrackingUrl: showTrackingUrl,
         ));
       } else {
-        debugPrint('[NotificationService] Skipping Email for ${contact.name}: ${contact.email.isEmpty ? 'No Email' : 'No SendGrid Key'}');
+        debugPrint(
+          '[NotificationService] Skipping Email for ${contact.name}: '
+          '${!sendEmail ? 'Email disabled' : contact.email.isEmpty ? 'No Email' : 'No SendGrid Key'}',
+        );
       }
     }
 

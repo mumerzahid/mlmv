@@ -72,12 +72,26 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
     if (state.selectedDuration == duration) return;
     debugPrint('[LocationProvider] Selected duration changed to: $duration');
     state = state.copyWith(selectedDuration: duration);
-    
-    // If tracking is live, we might want to restart the timer with new duration 
-    // or just let it be. For now, we'll let existing tracking finish or stop it if they change.
+
     if (state.isTracking) {
-      stopTracking();
+      _restartTrackingTimer();
     }
+  }
+
+  void _restartTrackingTimer() {
+    _trackingTimer?.cancel();
+    final duration = _parseDuration(state.selectedDuration);
+    final endTime = DateTime.now().add(duration);
+    _trackingTimer = Timer(duration, () {
+      debugPrint(
+        '[LocationProvider] Auto-stop timer reached for ${state.selectedDuration}',
+      );
+      stopTracking();
+    });
+    state = state.copyWith(trackingEndTime: endTime);
+    debugPrint(
+      '[LocationProvider] Tracking timer restarted for ${state.selectedDuration}. End time: $endTime',
+    );
   }
 
   Future<void> startTracking() async {
@@ -119,20 +133,12 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
         }
       });
 
-      // 3. Set timer for auto-stop
-      final duration = _parseDuration(state.selectedDuration);
-      final endTime = DateTime.now().add(duration);
-      _trackingTimer = Timer(duration, () {
-        debugPrint('[LocationProvider] Auto-stop timer reached for ${state.selectedDuration}');
-        stopTracking();
-      });
-
       state = state.copyWith(
         isTracking: true,
         lastPosition: initialPosition,
         errorMessage: null,
-        trackingEndTime: endTime,
       );
+      _restartTrackingTimer();
 
       // 4. Update address if available
       if (initialPosition != null) {
@@ -145,7 +151,9 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
         }
       }
       
-      debugPrint('[LocationProvider] Tracking started for ${state.selectedDuration}. End time: $endTime');
+      debugPrint(
+        '[LocationProvider] Tracking started for ${state.selectedDuration}. End time: ${state.trackingEndTime}',
+      );
     } catch (e) {
       debugPrint('[LocationProvider] Critical error starting tracking: $e');
       state = state.copyWith(

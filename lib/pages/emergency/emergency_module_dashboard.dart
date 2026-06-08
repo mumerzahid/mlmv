@@ -122,13 +122,13 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.l10n.safety_link,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.emergencyPlanColor,
-                  ),
-                ),
+                // Text(
+                //   context.l10n.safety_link,
+                //   style: const TextStyle(
+                //     fontWeight: FontWeight.w700,
+                //     color: AppTheme.emergencyPlanColor,
+                //   ),
+                // ),
                 const TextScalerWidget(),
                 const EmergencyThemeChangeWidget(),
                 ElevatedButton(

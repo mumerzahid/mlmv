@@ -10,7 +10,7 @@ class AccountApi {
         await http.get(deleteUserUrl, headers: userAuth.authHeaders);
 
     if (response.statusCode != 200) {
-      throw Exception("Failed to delete user: ${response.toString()}");
+      throw Exception("Failed to delete user:  ${response.toString()}");
     }
   }
 }
