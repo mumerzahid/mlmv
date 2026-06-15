@@ -77,10 +77,25 @@ final chatFromIdProvider =
     } catch (e) {
       debugPrint("Error querying channel: $e");
       yield null;
+      return;
     }
   }
-  List<String?> members =
-      (await channel.queryMembers()).members.map((e) => e.userId).toList();
+
+  if (channel.state == null) {
+    debugPrint("Channel ${chat_id.channel_id} is not initialized");
+    yield null;
+    return;
+  }
+
+  List<String?> members;
+  try {
+    members =
+        (await channel.queryMembers()).members.map((e) => e.userId).toList();
+  } catch (e) {
+    debugPrint("Error querying channel members: $e");
+    yield null;
+    return;
+  }
 
   final userId = await ref.watch(currentUserIdProvider.future);
 
@@ -134,21 +149,23 @@ final chatFromIdProvider =
 ///Autodisposing as it's a simple request that we want to allow to be refetched
 final chatIdsProvider = StreamProvider((ref) async* {
   final dbClient = await ref.watch(ferryClientProvider.future);
+  final userId = await ref.watch(currentUserIdProvider.future);
   debugPrint("Getting chat ids");
 
-  ///Preload the first n chats
-  dbClient.get(
-    GQueryChatsReq(
-      (b) => b
-        ..vars.limit = 10
-        ..fetchPolicy = FetchPolicy.CacheFirst,
-    ),
-  );
+  if (userId == null) {
+    yield <ChatId>[];
+    return;
+  }
 
-  final request =
-      GQueryChatIdsReq((b) => b..fetchPolicy = FetchPolicy.CacheAndNetwork);
-
-  yield* dbClient.watch(request).map(
+  yield* dbClient
+      .watch(
+        GChatFromUserIdReq(
+          (b) => b
+            ..vars.user_id.value = userId.value
+            ..fetchPolicy = FetchPolicy.CacheAndNetwork,
+        ),
+      )
+      .map(
         (event) => event.supporter_chats.map((p0) => ChatId(p0.id)).toList(),
       );
 });

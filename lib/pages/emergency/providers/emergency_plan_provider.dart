@@ -7,6 +7,7 @@ import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_r
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository_impl.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/service/emergency_notification_service.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/state/supabase_client.dart';
@@ -250,6 +251,18 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         message: "Broadcasted emergency with complete plan",
       );
 
+      final chatRepo = ref.read(emergencyChatRepositoryProvider);
+      final supporterIds = await fetchChatPartnerUserIds(ref, userId.value);
+      final ownerName =
+          state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+      await chatRepo.setupGroupRoom(
+        sessionId: sessionId,
+        ownerId: userId.value,
+        supporterUserIds: supporterIds,
+        ownerDisplayName: ownerName,
+        incidentType: type,
+      );
+
       // 2. Prepare any attached photos FIRST to get public URLs for the initial alert
       final List<String> imageUrls = [];
       if (state.attachedMedia.isNotEmpty) {
@@ -273,13 +286,15 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         logType: 'STARTED',
         message: "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
         trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-        contacts: [...state.plan.contacts, ...state.temporaryContacts],
+        contacts: state.plan.contacts,
+        // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
         imageUrls: imageUrls,
         showTrackingUrl: isTrackingEnabled,
         sendSms: state.sendSms,
         sendEmail: state.sendEmail,
       );
 
+      /// Added this portion for the history entries to be added when the emergency is started ||
       final now = DateTime.now();
       final List<HistoryLogEntry> newEntries = [
         HistoryLogEntry(
@@ -312,6 +327,14 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.markSessionSafe(userId.value, sessionId);
+
+    final ownerName =
+        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+    await ref.read(emergencyChatRepositoryProvider).sendSystemMessage(
+          sessionId: sessionId,
+          senderId: userId.value,
+          body: '$ownerName marked the emergency as safe. This chat is now closed.',
+        );
 
     final currentIncidentType = state.selectedIncident;
 
@@ -404,7 +427,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       logType: 'UPDATE',
       message: fullMessage,
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-      contacts: [...state.plan.contacts, ...state.temporaryContacts],
+      contacts: state.plan.contacts,
+      // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
       imageUrls: imageUrls,
       showTrackingUrl: isTrackingEnabled,
       sendSms: state.sendSms,

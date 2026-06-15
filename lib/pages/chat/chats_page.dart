@@ -138,10 +138,21 @@ class ChatListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chat = ref.watch(chatFromIdProvider(chat_id)).value;
+    final chatAsync = ref.watch(chatFromIdProvider(chat_id));
+    final chat = chatAsync.value;
 
-    final content = chat != null
-        ? Semantics.fromProperties(
+    if (chat == null) {
+      if (chatAsync.hasValue) {
+        return const SizedBox.shrink();
+      }
+      return const Material(child: _LoadingChatListTile());
+    }
+
+    if (chat.channel.state == null) {
+      return const Material(child: _LoadingChatListTile());
+    }
+
+    final content = Semantics.fromProperties(
             properties: buttonSemantics(label: ""),
             child: StreamChannelListTile(
               leading: UserAvatar(
@@ -161,8 +172,7 @@ class ChatListTile extends ConsumerWidget {
                 );
               },
             ),
-          )
-        : const _LoadingChatListTile();
+          );
 
     return Material(
       child: InkWell(child: content),

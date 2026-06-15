@@ -73,6 +73,7 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
     debugPrint('[LocationProvider] Selected duration changed to: $duration');
     state = state.copyWith(selectedDuration: duration);
 
+   /// Added this portion for the timer to restart when the duration is changed
     if (state.isTracking) {
       _restartTrackingTimer();
     }
@@ -92,6 +93,7 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
     debugPrint(
       '[LocationProvider] Tracking timer restarted for ${state.selectedDuration}. End time: $endTime',
     );
+    /// Added for the duration is turned off when changed from the UI
   }
 
   Future<void> startTracking() async {

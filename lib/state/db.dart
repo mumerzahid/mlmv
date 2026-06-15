@@ -12,8 +12,6 @@ final ferryClientProvider = FutureProvider(
 
     final userAuth = await ref.watch(UserAuthNotifierProvider.future);
 
-    ref.read(UserAuthNotifierProvider.notifier).readOrInvalidateIfExpired();
-
     ref.listen(UserAuthNotifierProvider.future,
         (prevUserAuthF, newAuthF) async {
       final prevUserAuth = await prevUserAuthF;

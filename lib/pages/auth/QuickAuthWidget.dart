@@ -27,6 +27,7 @@ void showQuickAuthDialogOrElse(
         return Scaffold(
           body: QuickAuthWidget(
             action: action,
+            closeOnSuccess: true,
           ),
         );
       },
@@ -37,14 +38,15 @@ void showQuickAuthDialogOrElse(
 }
 
 class QuickAuthWidget extends ConsumerWidget {
-  const QuickAuthWidget({super.key, this.action});
+  const QuickAuthWidget({super.key, this.action, this.closeOnSuccess = false});
   final String? action;
+  final bool closeOnSuccess;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(UserAuthNotifierProvider, (previous, next) {
       next.whenData((userAuth) {
-        if (userAuth != null) {
+        if (userAuth != null && closeOnSuccess && context.mounted) {
           Navigator.of(context).pop();
         }
       });
