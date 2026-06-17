@@ -3,16 +3,46 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/admin_users.data.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/admin_users.req.gql.dart';
+import 'package:peer_support_mlmv/db/client.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/state/db.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
+
+const _adminUsersPageSize = 500;
+
+Future<List<GAdminListUsersData_users>> _fetchAllAdminUsers(
+  GraphQlClient client,
+) async {
+  final allUsers = <GAdminListUsersData_users>[];
+  var offset = 0;
+
+  while (true) {
+    final response = await client.get(
+      GAdminListUsersReq(
+        (b) => b
+          ..vars.limit = _adminUsersPageSize
+          ..vars.offset = offset,
+      ),
+    );
+
+    final page = response.users;
+    allUsers.addAll(page);
+
+    if (page.length < _adminUsersPageSize) {
+      break;
+    }
+
+    offset += _adminUsersPageSize;
+  }
+
+  return allUsers;
+}
 
 /// Provider for the list of all users
 final adminUsersProvider =
     FutureProvider<List<GAdminListUsersData_users>>((ref) async {
   final client = await ref.watch(ferryClientProvider.future);
-  final response = await client.get(GAdminListUsersReq());
-  return response.users.toList();
+  return _fetchAllAdminUsers(client);
 });
 
 /// Persist search input so it survives rebuilds/layout changes
