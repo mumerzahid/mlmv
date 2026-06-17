@@ -35,25 +35,51 @@ class LocationService {
   }
 
   /// Get the current position of the device.
-  /// Falls back to last known position if current fetch fails.
+  /// Falls back to last known position on mobile if current fetch fails.
   static Future<Position?> getCurrentPosition({
     LocationAccuracy accuracy = LocationAccuracy.high,
   }) async {
     try {
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: AppleSettings(
-          accuracy: accuracy,
-          distanceFilter: 10,
-          pauseLocationUpdatesAutomatically: false,
-          showBackgroundLocationIndicator: true,
-        ),
+        locationSettings: _currentPositionSettings(accuracy: accuracy),
       );
       debugPrint('[GPS] Current position fetched: ${position.latitude}, ${position.longitude} (Accuracy: ${position.accuracy})');
       return position;
     } catch (e) {
-      debugPrint('[GPS] Error fetching current position: $e. Falling back to last known location.');
+      debugPrint('[GPS] Error fetching current position: $e.');
+      if (kIsWeb) {
+        return null;
+      }
+      debugPrint('[GPS] Falling back to last known location.');
       return await Geolocator.getLastKnownPosition();
     }
+  }
+
+  static LocationSettings _currentPositionSettings({
+    required LocationAccuracy accuracy,
+  }) {
+    if (kIsWeb) {
+      return WebSettings(
+        accuracy: accuracy,
+        maximumAge: Duration.zero,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: accuracy,
+        distanceFilter: 10,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return AppleSettings(
+        accuracy: accuracy,
+        distanceFilter: 10,
+        pauseLocationUpdatesAutomatically: false,
+        showBackgroundLocationIndicator: true,
+      );
+    }
+    return LocationSettings(accuracy: accuracy, distanceFilter: 10);
   }
 
   /// Logic for persistent background tracking during emergency.
@@ -63,7 +89,15 @@ class LocationService {
     required int distanceFilter,
   }) {
     final LocationSettings locationSettings;
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    if (kIsWeb) {
+      // Browsers do not emit watchPosition updates when stationary; use no
+      // distance filter so periodic refreshes still reach the stream.
+      locationSettings = WebSettings(
+        accuracy: accuracy,
+        distanceFilter: 0,
+        maximumAge: const Duration(seconds: 5),
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
       locationSettings = AndroidSettings(
         accuracy: accuracy,
         distanceFilter: distanceFilter,
@@ -91,7 +125,7 @@ class LocationService {
       );
     }
 
-    return Geolocator.getPositionStream(locationSettings: locationSettings).handleError((error) {
+    return Geolocator.getPositionStream(locationSettings: locationSettings).handleError((Object error) {
       debugPrint('[GPS] Stream Error: $error');
     });
   }

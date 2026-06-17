@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -19,10 +20,11 @@ class AddUpdateField extends HookConsumerWidget {
     final attachedImage = useState<MediaItem?>(null);
     final isSubmitting = useState(false);
 
-    Future<void> onCameraTap() async {
+    Future<void> onAttachPhotoTap() async {
       final service = ref.read(mediaServiceProvider);
-      // To keep it simple inline, default to camera. Could also be gallery later.
-      final item = await service.pickImage(source: ImageSource.camera);
+      final item = await service.pickImage(
+        source: kIsWeb ? ImageSource.gallery : ImageSource.camera,
+      );
       if (item != null) {
         attachedImage.value = item;
       }
@@ -98,9 +100,9 @@ class AddUpdateField extends HookConsumerWidget {
           ),
         Row(
           children: [
-            /// Camera
+            /// Attach photo
             GestureDetector(
-              onTap: onCameraTap,
+              onTap: onAttachPhotoTap,
               child: Container(
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 16),
@@ -108,7 +110,12 @@ class AddUpdateField extends HookConsumerWidget {
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.camera_alt_outlined, semanticLabel: "click to attach photo",),
+                child: Icon(
+                  kIsWeb ? Icons.photo_library_outlined : Icons.camera_alt_outlined,
+                  semanticLabel: kIsWeb
+                      ? "click to attach photo from gallery"
+                      : "click to attach photo",
+                ),
               ),
             ),
             const SizedBox(width: 8),

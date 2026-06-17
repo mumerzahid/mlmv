@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/info_hub_sections/news/news_view.dart';
@@ -72,6 +73,9 @@ class _InfoHubPageState extends State<InfoHubPage> with SingleTickerProviderStat
         Expanded(
           child: TabBarView(
             controller: _subTabController,
+            physics: kIsWeb
+                ? const NeverScrollableScrollPhysics()
+                : const ClampingScrollPhysics(),
             children: const [
               NewsView(),
               ResourceView(),

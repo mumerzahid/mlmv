@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/emergency_image_renderer.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 
 class MediaThumbnail extends ConsumerWidget {
@@ -15,7 +16,7 @@ class MediaThumbnail extends ConsumerWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: MediaRenderer(media: item),
+          child: EmergencyImageRenderer(mediaItem: item),
         ),
         Positioned(
           top: 2,

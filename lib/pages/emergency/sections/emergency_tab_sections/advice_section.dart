@@ -7,6 +7,7 @@ import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provi
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/util/router.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
+import 'package:peer_support_mlmv/widgets/constrained_action_button.dart';
 import 'package:peer_support_mlmv/widgets/loading_shimmer.dart';
 
 class AdviceSection extends ConsumerWidget {
@@ -53,8 +54,7 @@ class AdviceSection extends ConsumerWidget {
         // ),
         // const SizedBox(height: 16),
         /// Declare Emergency Button
-        SizedBox(
-          width: double.maxFinite,
+        ConstrainedActionButton(
           child: CommonElevatedButton(
             label: context.l10n.declare_emergency_now,
             backgroundColor: uiState.isEmergencyLive ? Colors.grey : Colors.red,

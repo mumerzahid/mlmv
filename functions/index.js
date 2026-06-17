@@ -179,11 +179,13 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     // 2. Fetch Session info (for context)
     const { data: session } = await supabase
       .from('emergency_sessions')
-      .select('incident_type')
+      .select('incident_type, send_sms, send_email')
       .eq('id', emergency_id)
       .maybeSingle();
 
     const incidentType = session ? session.incident_type : 'Unknown Emergency';
+    const sendSms = session?.send_sms !== false;
+    const sendEmail = session?.send_email !== false;
     const senderName = plan.full_name || 'A user';
 
     // 3. Prepare Notification Content
@@ -206,7 +208,7 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
 
     for (const contact of contacts) {
       // Send SMS
-      if (twilioClient && contact.phone) {
+      if (sendSms && twilioClient && contact.phone) {
         notificationPromises.push(
           twilioClient.messages.create({
             body: alertText,
@@ -218,7 +220,7 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
 
       // Send Email
       const sgFrom = getConfig('sendgrid.from');
-      if (sgKey && sgFrom && contact.email) {
+      if (sendEmail && sgKey && sgFrom && contact.email) {
         const msg = {
           to: contact.email,
           from: sgFrom,

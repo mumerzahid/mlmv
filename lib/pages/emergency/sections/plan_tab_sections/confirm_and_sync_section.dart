@@ -4,6 +4,7 @@ import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
+import 'package:peer_support_mlmv/widgets/constrained_action_button.dart';
 
 class ConfirmAndSyncSection extends ConsumerWidget {
   const ConfirmAndSyncSection({super.key});
@@ -16,8 +17,7 @@ class ConfirmAndSyncSection extends ConsumerWidget {
 
     return Column(
       children: [
-        SizedBox(
-          width: double.maxFinite,
+        ConstrainedActionButton(
           child: CommonElevatedButton(
             onPressed: syncStatus == SyncStatus.syncing
                 ? () {} // Disable by providing no-op while syncing

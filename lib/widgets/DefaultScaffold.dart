@@ -107,13 +107,15 @@ class DefaultScaffold extends HookConsumerWidget {
     final selectedNavigationIndex =
         selectedNavigation?.call(NavigationItem.values.indexOf);
 
-    //only show fab on top level
-    final showFab = NavigationItem.values
-        .any((item) => router.namedLocation(item.route.name) == location);
+    // Only show fab on top-level routes; hide on declare emergency where it overlaps controls.
+    final showFab = NavigationItem.values.any(
+          (item) => router.namedLocation(item.route.name) == location,
+        ) &&
+        !location.contains('/declare');
 
     double railWidth = 96;
 
-    final showRail =
+    final showRail = showNavigation &&
         MediaQuery.sizeOf(context).width > AppTheme.maxContentWidth + railWidth;
 
     onNavIndexSelected(int value) {

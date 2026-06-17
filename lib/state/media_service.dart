@@ -1,13 +1,11 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:peer_support_mlmv/util/local_file_image.dart';
+import 'package:peer_support_mlmv/util/local_video_player.dart';
 import 'package:uuid/uuid.dart';
-import 'package:video_player/video_player.dart';
-
 enum MediaType { image, video, audio, file, unknown }
 
 class MediaItem {
@@ -65,6 +63,18 @@ class MediaService {
     );
 
     if (file == null) return null;
+
+    if (kIsWeb) {
+      final bytes = await file.readAsBytes();
+      return MediaItem(
+        id: const Uuid().v4(),
+        path: file.name,
+        name: file.name,
+        type: MediaType.image,
+        bytes: bytes,
+        size: bytes.length,
+      );
+    }
 
     return MediaItem(
       id: const Uuid().v4(),
@@ -158,8 +168,9 @@ class MediaRenderer extends StatelessWidget {
     }
 
     if (media.path.isNotEmpty) {
-      return Image.file(
-        File(media.path),
+      return buildLocalFileImage(
+        media.path,
+        fit: BoxFit.cover,
         semanticLabel: 'Attached file preview',
       );
     }
@@ -168,47 +179,10 @@ class MediaRenderer extends StatelessWidget {
   }
 
   Widget _buildVideo() {
-    return _VideoPlayerWidget(path: media.path);
-  }
-}
-
-class _VideoPlayerWidget extends StatefulWidget {
-  final String path;
-
-  const _VideoPlayerWidget({required this.path});
-
-  @override
-  State<_VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
-}
-
-class _VideoPlayerWidgetState extends State<_VideoPlayerWidget> {
-  late VideoPlayerController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = VideoPlayerController.file(File(widget.path))
-      ..initialize().then((_) {
-        setState(() {});
-        controller.play();
-      });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!controller.value.isInitialized) {
-      return const CircularProgressIndicator();
+    if (kIsWeb) {
+      return const Icon(Icons.videocam, size: 50);
     }
 
-    return AspectRatio(
-      aspectRatio: controller.value.aspectRatio,
-      child: VideoPlayer(controller),
-    );
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
+    return buildLocalVideoPlayer(media.path);
   }
 }

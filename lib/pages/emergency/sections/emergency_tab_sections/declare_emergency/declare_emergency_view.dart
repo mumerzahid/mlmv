@@ -14,6 +14,7 @@ import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_section
 import 'package:peer_support_mlmv/pages/emergency/util/emergency_message_formatter.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
+import 'package:peer_support_mlmv/widgets/constrained_action_button.dart';
 
 class DeclareEmergencyView extends HookConsumerWidget {
   const DeclareEmergencyView({super.key});
@@ -25,14 +26,30 @@ class DeclareEmergencyView extends HookConsumerWidget {
         ref.watch(emergencyPlanStateProvider.select((state) => state.sendSms));
     final isEmail = ref
         .watch(emergencyPlanStateProvider.select((state) => state.sendEmail));
-    final whoWithController = useTextEditingController(
-      text: ref.read(emergencyPlanStateProvider).whoAreYouWith,
+    final whoAreYouWith = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.whoAreYouWith),
     );
-    final currentSituationController = useTextEditingController(
-      text: ref.read(emergencyPlanStateProvider).currentSituation,
+    final currentSituation = ref.watch(
+      emergencyPlanStateProvider.select((state) => state.currentSituation),
     );
+    final whoWithController = useTextEditingController();
+    final currentSituationController = useTextEditingController();
     final isSubmitting = useState(false);
     final locationNotifier = ref.read(locationTrackingProvider.notifier);
+
+    useEffect(() {
+      if (whoWithController.text != whoAreYouWith) {
+        whoWithController.text = whoAreYouWith;
+      }
+      return null;
+    }, [whoAreYouWith]);
+
+    useEffect(() {
+      if (currentSituationController.text != currentSituation) {
+        currentSituationController.text = currentSituation;
+      }
+      return null;
+    }, [currentSituation]);
 
     useEffect(() {
       // Trigger initial location fetch on view entry
@@ -112,8 +129,7 @@ class DeclareEmergencyView extends HookConsumerWidget {
             const GpsLiveTrackingSection(),
             const SizedBox(height: 16),
 
-            SizedBox(
-              width: double.maxFinite,
+            ConstrainedActionButton(
               child: CommonElevatedButton(
                 label: "BROADCAST ALERT",
                 backgroundColor: Colors.red,
@@ -139,30 +155,43 @@ class DeclareEmergencyView extends HookConsumerWidget {
                     temporaryContacts: state.temporaryContacts,
                   );
 
-                  if (state.isEmergencyLive) {
-                    await notifier.broadcastLiveUpdate(
-                      type: type,
-                      fullMessage: fullMessage,
-                      isTrackingEnabled: ref.read(locationTrackingProvider).isTracking,
-                    );
-                  } else {
-                    // Get initial location if available from locationTrackingProvider
-                    final location = ref.read(locationTrackingProvider).lastPosition;
-                    String? locationMessage;
-                    if (location != null) {
-                      locationMessage = "Initial Location: https://www.google.com/maps?q=${location.latitude},${location.longitude}";
-                    }
-
-                    await notifier.startEmergency(
-                      type: type, 
-                      fullMessage: fullMessage,
-                      locationMessage: locationMessage,
-                      isTrackingEnabled: ref.read(locationTrackingProvider).isTracking,
-                    );
+                  final tracking = ref.read(locationTrackingProvider);
+                  final location = tracking.lastPosition;
+                  String? locationMessage;
+                  if (location != null) {
+                    locationMessage =
+                        'Initial Location: https://www.google.com/maps?q=${location.latitude},${location.longitude}';
                   }
+
+                  final success = state.isEmergencyLive
+                      ? await notifier.broadcastLiveUpdate(
+                          type: type,
+                          fullMessage: fullMessage,
+                          isTrackingEnabled: tracking.isTracking,
+                          trackingDuration: tracking.selectedDuration,
+                        )
+                      : await notifier.startEmergency(
+                          type: type,
+                          fullMessage: fullMessage,
+                          locationMessage: locationMessage,
+                          isTrackingEnabled: tracking.isTracking,
+                          trackingDuration: tracking.selectedDuration,
+                        );
 
                   if (context.mounted) {
                     isSubmitting.value = false;
+                    if (!success) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Failed to declare emergency. Run Supabase '
+                            'migrations for emergency_sessions, then try again.',
+                          ),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
                     ref.read(emergencyTabIndexProvider.notifier).state = 2;
                     if (context.canPop()) {
                       context.pop();

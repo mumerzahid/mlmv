@@ -29,7 +29,6 @@ class EmergencyPhotosSection extends ConsumerWidget {
         _MediaPickerButtons(
           onCameraTap: () => _pickImage(ref, source: ImageSource.camera),
           onGalleryTap: () => _pickImage(ref, source: ImageSource.gallery),
-          onFileTap: () => _pickFile(ref),
         ),
         if (attachedMedia.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -46,14 +45,6 @@ class EmergencyPhotosSection extends ConsumerWidget {
       ref.read(emergencyPlanStateProvider.notifier).addMedia(media: item);
     }
   }
-
-  Future<void> _pickFile(WidgetRef ref) async {
-    final service = ref.read(mediaServiceProvider);
-    final item = await service.pickFile();
-    if (item != null) {
-      ref.read(emergencyPlanStateProvider.notifier).addMedia(media: item);
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -61,12 +52,10 @@ class EmergencyPhotosSection extends ConsumerWidget {
 class _MediaPickerButtons extends StatelessWidget {
   final VoidCallback onCameraTap;
   final VoidCallback onGalleryTap;
-  final VoidCallback onFileTap;
 
   const _MediaPickerButtons({
     required this.onCameraTap,
     required this.onGalleryTap,
-    required this.onFileTap,
   });
 
   @override

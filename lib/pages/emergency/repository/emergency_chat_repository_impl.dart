@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_chat_message.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_chat_repository.dart';
+import 'package:peer_support_mlmv/util/debug_log_full.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
@@ -35,14 +36,30 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
         ),
       ];
 
+      debugLogFull(
+        '[EmergencyDeclare API] UPSERT emergency_session_participants',
+        participants,
+      );
       await client.from('emergency_session_participants').upsert(participants);
+
+      final systemMessageBody =
+          '$ownerDisplayName declared an emergency ($incidentType). '
+          'This room is open for live coordination.';
+      debugLogFull(
+        '[EmergencyDeclare API] INSERT emergency_messages (system)',
+        {
+          'emergency_id': sessionId,
+          'sender_id': ownerId,
+          'sender_name': 'System',
+          'body': systemMessageBody,
+          'is_system': true,
+        },
+      );
 
       await sendSystemMessage(
         sessionId: sessionId,
         senderId: ownerId,
-        body:
-            '$ownerDisplayName declared an emergency ($incidentType). '
-            'This room is open for live coordination.',
+        body: systemMessageBody,
       );
     } catch (e) {
       debugPrint('Error setting up emergency group room: $e');

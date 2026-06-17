@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
@@ -14,7 +15,6 @@ import 'package:peer_support_mlmv/pages/emergency/text_scaler_widget.dart';
 import 'package:peer_support_mlmv/state/emergencyFontScale.dart';
 import 'package:peer_support_mlmv/state/fontSizeMode.dart';
 
-import 'package:peer_support_mlmv/widgets/DefaultScaffold.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:peer_support_mlmv/util/images.dart';
 
@@ -113,10 +113,8 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
       );
     }
 
-    return DefaultScaffold(
-      showNavigation: false,
-      Column(
-        children: [
+    return Column(
+      children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -177,6 +175,10 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
               data: MediaQuery.of(context).copyWith(textScaler: textScaler),
               child: TabBarView(
                 controller: tabController,
+                // On web, horizontal swipe competes with taps inside tab content.
+                physics: kIsWeb
+                    ? const NeverScrollableScrollPhysics()
+                    : const ClampingScrollPhysics(),
                 children: const [
                   PlanPage(),
                   EmergencyPage(),
@@ -187,7 +189,6 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }

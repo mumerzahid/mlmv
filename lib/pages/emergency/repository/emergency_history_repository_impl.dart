@@ -1,8 +1,11 @@
-import 'dart:io';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
+import 'package:peer_support_mlmv/pages/emergency/repository/emergency_file_upload.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
+import 'package:peer_support_mlmv/util/debug_log_full.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,7 +15,7 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
   EmergencyHistoryRepositoryImpl({required this.supabaseClient});
 
   @override
-  Future<(String, String, List<HistoryLogEntry>)?> fetchActiveSession(String userId) async {
+  Future<ActiveEmergencySession?> fetchActiveSession(String userId) async {
     final client = supabaseClient;
     if (client == null) return null;
 
@@ -29,6 +32,20 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
 
       final sessionId = sessionResponse['id'] as String;
       final incidentType = sessionResponse['incident_type'] as String;
+      final sendSms = sessionResponse['send_sms'] as bool? ?? true;
+      final sendEmail = sessionResponse['send_email'] as bool? ?? true;
+      final whoAreYouWith =
+          sessionResponse['who_are_you_with'] as String? ?? '';
+      final currentSituation =
+          sessionResponse['current_situation'] as String? ?? '';
+      final currentLocationAddress =
+          sessionResponse['current_location_address'] as String? ?? '';
+      final temporaryContacts =
+          _parseTemporaryContacts(sessionResponse['temporary_contacts']);
+      final isTrackingEnabled =
+          sessionResponse['is_tracking_enabled'] as bool? ?? false;
+      final trackingDuration =
+          sessionResponse['tracking_duration'] as String? ?? '1m';
 
       // 2. Fetch the logs for this session, ordering by latest first
       final logsResponse = await client
@@ -62,7 +79,22 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
         ));
       }
 
-      return (sessionId, incidentType, entries);
+      final sessionPhotos = _attachmentMediaFromLogs(logsResponse);
+
+      return (
+        sessionId: sessionId,
+        incidentType: incidentType,
+        sendSms: sendSms,
+        sendEmail: sendEmail,
+        whoAreYouWith: whoAreYouWith,
+        currentSituation: currentSituation,
+        currentLocationAddress: currentLocationAddress,
+        temporaryContacts: temporaryContacts,
+        sessionPhotos: sessionPhotos,
+        isTrackingEnabled: isTrackingEnabled,
+        trackingDuration: trackingDuration,
+        historyEntries: entries,
+      );
     } catch (e) {
       debugPrint("Error fetching active session: $e");
       return null;
@@ -70,23 +102,54 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
   }
 
   @override
-  Future<String?> startSession(String userId, String incidentType) async {
+  Future<String?> startSession(
+    String userId,
+    String incidentType, {
+    required bool sendSms,
+    required bool sendEmail,
+    required String whoAreYouWith,
+    required String currentSituation,
+    required String currentLocationAddress,
+    required List<EmergencyContact> temporaryContacts,
+    required bool isTrackingEnabled,
+    required String trackingDuration,
+  }) async {
     final client = supabaseClient;
     if (client == null) return null;
 
     try {
+      final payload = {
+        'user_id': userId,
+        'incident_type': incidentType,
+        'is_live': true,
+        ..._sessionDetailsPayload(
+          sendSms: sendSms,
+          sendEmail: sendEmail,
+          whoAreYouWith: whoAreYouWith,
+          currentSituation: currentSituation,
+          currentLocationAddress: currentLocationAddress,
+          temporaryContacts: temporaryContacts,
+          isTrackingEnabled: isTrackingEnabled,
+          trackingDuration: trackingDuration,
+        ),
+      };
+      debugLogFull(
+        '[EmergencyDeclare API] INSERT emergency_sessions',
+        payload,
+      );
+
       // Create session
       final sessionResponse = await client
           .from('emergency_sessions')
-          .insert({
-            'user_id': userId,
-            'incident_type': incidentType,
-            'is_live': true,
-          })
+          .insert(payload)
           .select('id')
           .single();
       
       final sessionId = sessionResponse['id'] as String;
+      debugLogFull(
+        '[EmergencyDeclare API] INSERT emergency_sessions response',
+        sessionResponse,
+      );
 
       return sessionId;
     } catch (e) {
@@ -110,32 +173,68 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
       String? publicUrl;
 
       // Upload image if present
-      if (image != null && image.path.isNotEmpty) {
-        final file = File(image.path);
-        if (await file.exists()) {
-          final ext = image.path.split('.').last;
+      if (image != null) {
+        final ext = _imageExtension(image);
+        if (ext != null) {
           final fileName = const Uuid().v4();
           final storagePath = '$userId/$fileName.$ext';
 
-          await client.storage.from('emergency_media').upload(
-            storagePath, 
-            file,
-            fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
-          );
-          
-          remoteMediaPath = storagePath;
-          publicUrl = client.storage.from('emergency_media').getPublicUrl(storagePath);
+          if (image.bytes != null && image.bytes!.isNotEmpty) {
+            await client.storage.from('emergency_media').uploadBinary(
+                  storagePath,
+                  image.bytes!,
+                  fileOptions: const FileOptions(
+                    cacheControl: '3600',
+                    upsert: false,
+                  ),
+                );
+          } else if (image.path.isNotEmpty) {
+            await uploadLocalEmergencyFile(
+              client.storage.from('emergency_media'),
+              storagePath,
+              image.path,
+            );
+          }
+
+          if (image.bytes != null || image.path.isNotEmpty) {
+            remoteMediaPath = storagePath;
+            publicUrl = client.storage
+                .from('emergency_media')
+                .getPublicUrl(storagePath);
+          }
         }
       }
 
       // Insert log
-      await client.from('emergency_logs').insert({
+      final logPayload = {
         'emergency_id': sessionId,
         'user_id': userId,
         'log_type': logType,
         'message': message,
         'media_path': remoteMediaPath,
-      });
+      };
+      if (image != null) {
+        debugLogFull(
+          '[EmergencyDeclare API] INSERT emergency_logs (with media metadata)',
+          {
+            ...logPayload,
+            '_media': {
+              'id': image.id,
+              'name': image.name,
+              'path': image.path,
+              'type': image.type.name,
+              'bytesLength': image.bytes?.length,
+            },
+          },
+        );
+      } else {
+        debugLogFull(
+          '[EmergencyDeclare API] INSERT emergency_logs',
+          logPayload,
+        );
+      }
+
+      await client.from('emergency_logs').insert(logPayload);
 
       return publicUrl;
     } catch (e, stacktrace) {
@@ -218,4 +317,130 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
       return [];
     }
   }
+
+  String? _imageExtension(MediaItem image) {
+    final fromName = image.name?.split('.').last;
+    if (fromName != null && fromName.isNotEmpty && fromName != image.name) {
+      return fromName.toLowerCase();
+    }
+
+    final fromPath = image.path.split('.').last;
+    if (fromPath.isNotEmpty && fromPath != image.path) {
+      return fromPath.toLowerCase();
+    }
+
+    return 'jpg';
+  }
+
+  @override
+  Future<void> updateActiveSessionDetails(
+    String sessionId, {
+    required bool sendSms,
+    required bool sendEmail,
+    required String whoAreYouWith,
+    required String currentSituation,
+    required String currentLocationAddress,
+    required List<EmergencyContact> temporaryContacts,
+    required bool isTrackingEnabled,
+    required String trackingDuration,
+  }) async {
+    final client = supabaseClient;
+    if (client == null) return;
+
+    try {
+      final payload = _sessionDetailsPayload(
+        sendSms: sendSms,
+        sendEmail: sendEmail,
+        whoAreYouWith: whoAreYouWith,
+        currentSituation: currentSituation,
+        currentLocationAddress: currentLocationAddress,
+        temporaryContacts: temporaryContacts,
+        isTrackingEnabled: isTrackingEnabled,
+        trackingDuration: trackingDuration,
+      );
+      debugLogFull(
+        '[EmergencyDeclare API] UPDATE emergency_sessions (id=$sessionId)',
+        payload,
+      );
+
+      await client.from('emergency_sessions').update(payload).eq('id', sessionId);
+    } catch (e) {
+      debugPrint('Error updating active session details: $e');
+    }
+  }
+
+  @override
+  Future<List<MediaItem>> fetchSessionAttachmentMedia(String sessionId) async {
+    final client = supabaseClient;
+    if (client == null) return [];
+
+    try {
+      final logsResponse = await client
+          .from('emergency_logs')
+          .select()
+          .eq('emergency_id', sessionId)
+          .eq('log_type', 'ATTACHMENT')
+          .order('created_at', ascending: true);
+
+      return _attachmentMediaFromLogs(logsResponse);
+    } catch (e) {
+      debugPrint('Error fetching session attachment media: $e');
+      return [];
+    }
+  }
+}
+
+Map<String, dynamic> _sessionDetailsPayload({
+  required bool sendSms,
+  required bool sendEmail,
+  required String whoAreYouWith,
+  required String currentSituation,
+  required String currentLocationAddress,
+  required List<EmergencyContact> temporaryContacts,
+  required bool isTrackingEnabled,
+  required String trackingDuration,
+}) {
+  return {
+    'send_sms': sendSms,
+    'send_email': sendEmail,
+    'who_are_you_with': whoAreYouWith,
+    'current_situation': currentSituation,
+    'current_location_address': currentLocationAddress,
+    'temporary_contacts':
+        temporaryContacts.map((contact) => contact.toJson()).toList(),
+    'is_tracking_enabled': isTrackingEnabled,
+    'tracking_duration': trackingDuration,
+  };
+}
+
+List<MediaItem> _attachmentMediaFromLogs(dynamic logsResponse) {
+  if (logsResponse is! List) return [];
+
+  final seenPaths = <String>{};
+  final photos = <MediaItem>[];
+
+  for (final log in logsResponse) {
+    if (log is! Map) continue;
+    final mediaPath = log['media_path'] as String?;
+    if (mediaPath == null || !seenPaths.add(mediaPath)) continue;
+
+    photos.add(
+      MediaItem(
+        id: mediaPath,
+        path: mediaPath,
+        type: MediaType.image,
+      ),
+    );
+  }
+
+  return photos;
+}
+
+List<EmergencyContact> _parseTemporaryContacts(dynamic raw) {
+  if (raw is! List) return [];
+
+  return raw
+      .whereType<Map>()
+      .map((contact) => EmergencyContact.fromJson(contact.cast<String, dynamic>()))
+      .toList();
 }

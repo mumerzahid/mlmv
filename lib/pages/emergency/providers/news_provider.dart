@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:dart_rss/dart_rss.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -11,8 +12,9 @@ final newsProvider = AsyncNotifierProvider<NewsNotifier, List<NewsItem>>(() {
 });
 
 class NewsNotifier extends AsyncNotifier<List<NewsItem>> {
-  static const String rssUrl =
-      'https://news.google.com/rss/search?q=emergency+OR+disaster+OR+safety+site:rnz.co.nz+OR+site:stuff.co.nz+location:New+Zealand&hl=en-NZ&gl=NZ&ceid=NZ:en';
+  static final String rssUrl = kIsWeb
+      ? 'https://api.mucanto.com/api/v1/safety-news'
+      : 'https://news.google.com/rss/search?q=emergency+OR+disaster+OR+safety+site:rnz.co.nz+OR+site:stuff.co.nz+location:New+Zealand&hl=en-NZ&gl=NZ&ceid=NZ:en';
 
   @override
   FutureOr<List<NewsItem>> build() async {

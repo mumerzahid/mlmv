@@ -47,16 +47,35 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
   StreamSubscription<Position>? _positionSubscription;
   Timer? _trackingTimer;
   DateTime? _lastLogTime;
+  DateTime? _lastPositionUiUpdate;
+  bool _isStarting = false;
 
   @override
   LocationTrackingState build() {
-    // Watch the global emergency state to auto-stop tracking when marked safe
-    ref.listen(emergencyPlanStateProvider.select((s) => s.isEmergencyLive), (previous, next) {
-      if (previous == true && next == false && state.isTracking) {
-        debugPrint('[LocationProvider] Global emergency marked safe. Auto-stopping GPS tracking.');
-        stopTracking();
-      }
-    });
+    ref.listen(
+      emergencyPlanStateProvider.select(
+        (s) => (s.isEmergencyLive, s.activeEmergencySessionId),
+      ),
+      (previous, next) {
+        final wasLive = previous?.$1 ?? false;
+        final isLive = next.$1;
+        final sessionId = next.$2;
+
+        if (!wasLive && isLive && sessionId != null && state.isTracking) {
+          debugPrint(
+            '[LocationProvider] Emergency went live. Flushing current location.',
+          );
+          _flushLocationToBackend(sessionId);
+        }
+
+        if (wasLive && !isLive) {
+          debugPrint(
+            '[LocationProvider] Emergency no longer live. Resetting GPS for new declare.',
+          );
+          resetForNewEmergency();
+        }
+      },
+    );
 
     ref.onDispose(() {
       _stopTrackingInternal();
@@ -97,37 +116,54 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
   }
 
   Future<void> startTracking() async {
-    if (state.isTracking) return;
+    if (state.isTracking || _isStarting) return;
 
+    _isStarting = true;
     debugPrint('[LocationProvider] Attempting to start tracking...');
     
-    final hasPermission = await LocationService.handlePermission();
-    if (!hasPermission) {
-      state = state.copyWith(
-        errorMessage: 'Permissions not granted.',
-        isTracking: false,
-      );
-      return;
-    }
-
     try {
+      final hasPermission = await LocationService.handlePermission();
+      if (!hasPermission) {
+        state = state.copyWith(
+          errorMessage: kIsWeb
+              ? 'Location permission denied. Allow location access in your browser.'
+              : 'Permissions not granted.',
+          isTracking: false,
+        );
+        return;
+      }
+
       // 1. Get initial high-accuracy position immediately
       final initialPosition = await LocationService.getCurrentPosition();
-      
+      if (initialPosition == null) {
+        state = state.copyWith(
+          isTracking: false,
+          errorMessage: kIsWeb
+              ? 'Could not get your location. Check browser location permission.'
+              : 'Could not get your location.',
+        );
+        return;
+      }
+
       // 2. Start accurate background stream
       _positionSubscription = LocationService.getPositionStream(
         accuracy: LocationAccuracy.high,
         distanceFilter: 5,
       ).listen((Position position) {
-        state = state.copyWith(lastPosition: position);
+        final now = DateTime.now();
+        if (_lastPositionUiUpdate == null ||
+            now.difference(_lastPositionUiUpdate!) >=
+                const Duration(seconds: 2)) {
+          _lastPositionUiUpdate = now;
+          state = state.copyWith(lastPosition: position);
+        }
         debugPrint('[LocationProvider] Live Update: ${position.latitude}, ${position.longitude}');
         
-        // Push to Supabase if emergency is live and 5s have passed
+        // Push to Supabase if emergency is live and 15s have passed
         final isEmergencyLive = ref.read(emergencyPlanStateProvider).isEmergencyLive;
         final sessionId = ref.read(emergencyPlanStateProvider).activeEmergencySessionId;
         
         if (isEmergencyLive && sessionId != null) {
-          final now = DateTime.now();
           if (_lastLogTime == null || now.difference(_lastLogTime!) >= const Duration(seconds: 15)) {
             _lastLogTime = now;
             _sendLogToBackend(sessionId, position);
@@ -135,6 +171,7 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
         }
       });
 
+      _lastPositionUiUpdate = DateTime.now();
       state = state.copyWith(
         isTracking: true,
         lastPosition: initialPosition,
@@ -142,15 +179,18 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
       );
       _restartTrackingTimer();
 
+      final emergency = ref.read(emergencyPlanStateProvider);
+      if (emergency.isEmergencyLive && emergency.activeEmergencySessionId != null) {
+        await _flushLocationToBackend(emergency.activeEmergencySessionId!);
+      }
+
       // 4. Update address if available
-      if (initialPosition != null) {
-        final address = await LocationService.getAddressFromLatLng(
-          initialPosition.latitude,
-          initialPosition.longitude,
-        );
-        if (address != null) {
-          ref.read(emergencyPlanStateProvider.notifier).updateCurrentLocationAddress(address: address);
-        }
+      final address = await LocationService.getAddressFromLatLng(
+        initialPosition.latitude,
+        initialPosition.longitude,
+      );
+      if (address != null) {
+        ref.read(emergencyPlanStateProvider.notifier).updateCurrentLocationAddress(address: address);
       }
       
       debugPrint(
@@ -162,6 +202,8 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
         isTracking: false,
         errorMessage: e.toString(),
       );
+    } finally {
+      _isStarting = false;
     }
   }
 
@@ -172,6 +214,27 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
       isTracking: false,
       trackingEndTime: null,
     );
+  }
+
+  /// Resets GPS UI to defaults when an emergency ends or a new declare starts.
+  void resetForNewEmergency() {
+    debugPrint('[LocationProvider] Resetting GPS state for new emergency.');
+    _stopTrackingInternal();
+    state = LocationTrackingState(
+      isTracking: false,
+      selectedDuration: '1m',
+      lastPosition: null,
+      errorMessage: null,
+      trackingEndTime: null,
+    );
+  }
+
+  /// Restores GPS tracking for a live session after app restart.
+  Future<void> restoreSessionTracking({required String duration}) async {
+    setDuration(duration);
+    if (!state.isTracking) {
+      await startTracking();
+    }
   }
 
   /// One-time fetch for initial location and address
@@ -203,22 +266,41 @@ class LocationTrackingNotifier extends Notifier<LocationTrackingState> {
     _trackingTimer?.cancel();
     _trackingTimer = null;
     _lastLogTime = null;
+    _lastPositionUiUpdate = null;
+    _isStarting = false;
+  }
+
+  Future<void> _flushLocationToBackend(String sessionId) async {
+    var position = state.lastPosition;
+    position ??= await LocationService.getCurrentPosition();
+    if (position == null) return;
+
+    state = state.copyWith(lastPosition: position);
+    _lastLogTime = DateTime.now();
+    await _sendLogToBackend(sessionId, position);
   }
 
   Future<void> _sendLogToBackend(String sessionId, Position position) async {
     final userId = await ref.read(currentUserIdProvider.future);
     if (userId == null) return;
 
-    final locationString = "${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}";
-    
+    final locationString =
+        '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
+    final locationMessage =
+        'https://www.google.com/maps?q=${position.latitude},${position.longitude} ($locationString)';
+
     // We use the same repository as the emergency plan
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.addEmergencyUpdate(
-      userId.value, 
-      sessionId, 
-      'LOCATION', 
-      message: "https://www.google.com/maps?q=${position.latitude},${position.longitude} ($locationString)",
+      userId.value,
+      sessionId,
+      'LOCATION',
+      message: locationMessage,
     );
+
+    ref.read(emergencyPlanStateProvider.notifier).appendLocationHistoryEntry(
+          message: locationMessage,
+        );
   }
 
   Duration _parseDuration(String d) {

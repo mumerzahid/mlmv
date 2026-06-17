@@ -10,7 +10,10 @@ class IncidentHistoryLogView extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final historyEntries = ref.watch(
       emergencyPlanStateProvider.select((state) => state.historyEntries),
-    );
+    ).where(
+      (entry) =>
+          !(entry.updateMessage?.startsWith('Initial Location:') ?? false),
+    ).toList();
     // Show list of all history items
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

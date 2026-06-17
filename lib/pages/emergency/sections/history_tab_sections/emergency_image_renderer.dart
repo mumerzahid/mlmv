@@ -1,9 +1,9 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/state/supabase_client.dart';
-
+import 'package:peer_support_mlmv/util/local_file_image.dart';
 class EmergencyImageRenderer extends HookConsumerWidget {
   final MediaItem mediaItem;
 
@@ -20,10 +20,11 @@ class EmergencyImageRenderer extends HookConsumerWidget {
     }
 
     if (mediaItem.path.isNotEmpty) {
-      final isLocal = mediaItem.path.startsWith('/') || mediaItem.path.contains(':\\');
+      final isLocal = !kIsWeb &&
+          (mediaItem.path.startsWith('/') || mediaItem.path.contains(':\\'));
       if (isLocal) {
-        return Image.file(
-          File(mediaItem.path),
+        return buildLocalFileImage(
+          mediaItem.path,
           fit: BoxFit.cover,
           semanticLabel: 'Attached file preview',
         );
