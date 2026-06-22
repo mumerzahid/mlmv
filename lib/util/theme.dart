@@ -5,6 +5,7 @@ import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/state/fontSizeMode.dart';
 import 'package:peer_support_mlmv/state/themeMode.dart';
 import 'package:peer_support_mlmv/state/highContrastMode.dart';
+import 'package:peer_support_mlmv/util/images.dart';
 import 'package:peer_support_mlmv/util/page_transitions.dart';
 import 'package:stream_chat_flutter/stream_chat_flutter.dart';
 
@@ -35,6 +36,14 @@ class AppTheme {
   static const Color forumLineLight = Color(0xFFB2B2B2);
   static const Color buttonGrey = Colors.grey;
   static const Color newPostButtonDark = Color(0xFF33363a);
+
+  static const Color emergencyPlanColor = Color(0xFF8CD0FD);
+  static const Color emergencyEmergencyColor = Color(0xFFE63946);
+  static const Color emergencyHistoryColor = Color(0xFF3B82F6);
+
+  static const Color textScalerBgLight = Color(0xFFF0F4F8);
+  static final Color textScalerBgDark =
+      const Color(0xFF0F1724).withValues(alpha: 0.6);
 
   static const double pagePaddingH = 16;
 
@@ -118,9 +127,9 @@ TextStyle extract(TextStyle original) => TextStyle(fontSize: original.fontSize);
 
 extension CustomThemeAssets on ThemeData {
   String get svgLogoAsset => brightness == Brightness.dark
-      ? "assets/mlmv-white.svg"
-      : "assets/mlmv-black.svg";
-  String get yinYangAsset => "assets/mlmv-yinyang.svg";
+      ? AppImages.logoWhiteSvg
+      : AppImages.logoBlackSvg;
+  String get yinYangAsset => AppImages.logoYinYangSvg;
 }
 
 class ThemeBuilder {

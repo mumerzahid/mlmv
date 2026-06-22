@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:peer_support_mlmv/model/location.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/util/mock_data.dart';
-part 'User.freezed.dart';
+part 'user.freezed.dart';
 
 class UserId implements Comparable<UserId> {
   final String _id;

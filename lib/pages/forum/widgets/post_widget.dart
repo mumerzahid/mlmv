@@ -1,11 +1,10 @@
 // post_widget.dart
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/pages/forum/model/showcase.dart';
 import 'package:peer_support_mlmv/pages/forum/state/post_expansion.dart';
@@ -28,7 +27,6 @@ import 'package:peer_support_mlmv/pages/forum/widgets/thread_lines.dart';
 import 'package:peer_support_mlmv/pages/profile/profile_tags_categorised.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/util/semantics.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 const Duration kAnimationDuration = Duration(milliseconds: 250);
 
@@ -431,20 +429,27 @@ class PostHeaderRow extends ConsumerWidget {
       label: context.l10n.post_tags_semantics,
       action: context.l10n.post_tags_show_dialog,
       onTap: () => _showAllTags(context),
-      child: ActionChip(
-        onPressed: () => _showAllTags(context),
-        label: Text(
-          '+$count',
-          style: const TextStyle(fontSize: 10).copyWith(
-            color:
-                Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: ActionChip(
+          onPressed: () => _showAllTags(context),
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          label: Text(
+            '+$count',
+            style: const TextStyle(fontSize: 10).copyWith(
+              color: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.color
+                  ?.withOpacity(0.8),
+            ),
           ),
-        ),
-        padding: EdgeInsets.zero,
-        backgroundColor:
-            Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          padding: EdgeInsets.zero,
+          backgroundColor:
+              Theme.of(context).colorScheme.secondary.withOpacity(0.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );

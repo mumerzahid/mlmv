@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/forum/model/response.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/pages/forum/model/post.dart';
 import 'package:peer_support_mlmv/pages/forum/model/content.dart';
 

@@ -2,7 +2,7 @@
   "project_info": {
     "project_number": "457993106243",
     "project_id": "peer-support-mlmv",
-    "storage_bucket": "peer-support-mlmv.appspot.com"
+    "storage_bucket": "peer-support-mlmv.firebasestorage.app"
   },
   "client": [
     {

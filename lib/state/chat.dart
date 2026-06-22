@@ -7,7 +7,7 @@ import 'package:peer_support_mlmv/db/schemas/__generated__/chats.data.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/chats.req.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/schema.schema.gql.dart';
 import 'package:peer_support_mlmv/db/update_chat_handler.dart';
-import 'package:peer_support_mlmv/model/User.dart' as user;
+import 'package:peer_support_mlmv/model/user.dart' as user;
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/db.dart';
@@ -37,10 +37,20 @@ final streamClientProvider = StreamProvider((ref) async* {
   final userAuth = await ref.watch(UserAuthNotifierProvider.future);
 
   if (userAuth != null) {
-    await client.connectUser(
-      User(id: userAuth.user_id.value),
-      userAuth.stream_user_token,
-    );
+    if (client.state.currentUser?.id != userAuth.user_id.value) {
+      try {
+        await client.connectUser(
+          User(id: userAuth.user_id.value),
+          userAuth.stream_user_token,
+        );
+      } on StreamChatError catch (e) {
+        if (e.message.contains('User already getting connected')) {
+          debugPrint("User already getting connected, skipping...");
+        } else {
+          rethrow;
+        }
+      }
+    }
     await client.queryChannelsOnline(
       filter: Filter.in_("members", [userAuth.user_id.value]),
       paginationParams: const PaginationParams(limit: 1000),
@@ -67,10 +77,25 @@ final chatFromIdProvider =
     } catch (e) {
       debugPrint("Error querying channel: $e");
       yield null;
+      return;
     }
   }
-  List<String?> members =
-      (await channel.queryMembers()).members.map((e) => e.userId).toList();
+
+  if (channel.state == null) {
+    debugPrint("Channel ${chat_id.channel_id} is not initialized");
+    yield null;
+    return;
+  }
+
+  List<String?> members;
+  try {
+    members =
+        (await channel.queryMembers()).members.map((e) => e.userId).toList();
+  } catch (e) {
+    debugPrint("Error querying channel members: $e");
+    yield null;
+    return;
+  }
 
   final userId = await ref.watch(currentUserIdProvider.future);
 
@@ -124,21 +149,23 @@ final chatFromIdProvider =
 ///Autodisposing as it's a simple request that we want to allow to be refetched
 final chatIdsProvider = StreamProvider((ref) async* {
   final dbClient = await ref.watch(ferryClientProvider.future);
+  final userId = await ref.watch(currentUserIdProvider.future);
   debugPrint("Getting chat ids");
 
-  ///Preload the first n chats
-  dbClient.get(
-    GQueryChatsReq(
-      (b) => b
-        ..vars.limit = 10
-        ..fetchPolicy = FetchPolicy.CacheFirst,
-    ),
-  );
+  if (userId == null) {
+    yield <ChatId>[];
+    return;
+  }
 
-  final request =
-      GQueryChatIdsReq((b) => b..fetchPolicy = FetchPolicy.CacheAndNetwork);
-
-  yield* dbClient.watch(request).map(
+  yield* dbClient
+      .watch(
+        GChatFromUserIdReq(
+          (b) => b
+            ..vars.user_id.value = userId.value
+            ..fetchPolicy = FetchPolicy.CacheAndNetwork,
+        ),
+      )
+      .map(
         (event) => event.supporter_chats.map((p0) => ChatId(p0.id)).toList(),
       );
 });

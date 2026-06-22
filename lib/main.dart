@@ -23,6 +23,7 @@ import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream_chat;
 import 'package:peer_support_mlmv/widgets/FocusHighlightOverlay.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:peer_support_mlmv/firebase_options.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final focusRect = ValueNotifier<Rect?>(null);
 
@@ -31,6 +32,10 @@ void main() async {
   if (kIsWeb) {
     GoogleFonts.config.allowRuntimeFetching = false;
   }
+
+  // Load environment variables from the project's `.env` file so they are
+  // available at runtime via `dotenv.env` and via the getters in `util/env.dart`.
+  await dotenv.load(fileName: '.env');
 
   await SentryFlutter.init(
     (options) {
@@ -47,9 +52,27 @@ void main() async {
 
       // await initializeSupabase();
 
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      // Some plugins or test code may initialize the default Firebase app
+      // earlier. Try to use an existing default app first, otherwise
+      // initialize one. There are race conditions where another initializer
+      // might create the app between our check and initializeApp() — handle
+      // that by catching the duplicate-app error and continuing.
+      try {
+        Firebase.app(); // throws if no default app
+      } catch (err) {
+        try {
+          await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          );
+        } catch (e) {
+          final msg = e.toString();
+          if (msg.contains('duplicate-app') || msg.contains('already exists')) {
+            // Another initializer created the default app concurrently — that's fine.
+          } else {
+            rethrow;
+          }
+        }
+      }
 
       // RemoteMessage? initialMessage =
       //     await FirebaseMessaging.instance.getInitialMessage();
@@ -63,8 +86,10 @@ void main() async {
       FocusManager.instance.addListener(() {
         final node = FocusManager.instance.primaryFocus;
         if (node != null && node.context != null) {
-          final rect = node.rect;
-          focusRect.value = rect;
+          final renderObject = node.context!.findRenderObject();
+          if (renderObject is RenderBox && renderObject.hasSize) {
+            focusRect.value = node.rect;
+          }
         } else {
           focusRect.value = null;
         }
@@ -88,20 +113,12 @@ class WrapperApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final providerScope = ProviderScope(
-      observers: const [
+    return ProviderScope(
+      observers: [
         if (kDebugMode && DEBUG_RIVERPOD_LOGGER) ProviderLogger(),
       ],
       child: child,
     );
-
-    if (DEBUG_ACCESSIBILITY) {
-      return AccessibilityTools(
-        child: providerScope,
-      );
-    }
-
-    return providerScope;
   }
 }
 
@@ -168,21 +185,30 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
     final chatTheme = stream_chat.StreamChatThemeData.fromTheme(theme);
 
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       showSemanticsDebugger: DEBUG_SEMANTICS,
       title: 'Peer Support - My Life My Voice',
-      builder: (context, child) => stream_chat.StreamChat(
-        client: chatClient,
-        streamChatThemeData: chatTheme,
-        child: Stack(
-          children: [
-            MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-              child: child ?? const SizedBox(),
-            ),
-            const FocusHighlightOverlay(),
-          ],
-        ),
-      ),
+      builder: (context, child) {
+        Widget result = stream_chat.StreamChat(
+          client: chatClient,
+          streamChatThemeData: chatTheme,
+          child: Stack(
+            children: [
+              MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                child: child ?? const SizedBox(),
+              ),
+              const FocusHighlightOverlay(),
+            ],
+          ),
+        );
+
+        if (DEBUG_ACCESSIBILITY) {
+          result = AccessibilityTools(child: result);
+        }
+
+        return result;
+      },
       localizationsDelegates: localisationDelegates,
       supportedLocales: supportedLocales,
       theme: theme,

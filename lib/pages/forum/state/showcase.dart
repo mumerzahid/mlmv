@@ -36,6 +36,7 @@ class ShowcaseStateController extends Notifier<ShowcaseState> {
 
       if (newStep >= ShowcaseStep.count) {
         endShowcase();
+        return;
       }
 
       state = ShowcaseInProgress(newStep);

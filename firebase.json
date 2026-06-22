@@ -10,5 +10,34 @@
         "firebase-debug.*.log"
       ]
     }
-  ]
+  ],
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "peer-support-mlmv",
+          "appId": "1:457993106243:android:02fe6c135d3d14b99975f6",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "peer-support-mlmv",
+          "configurations": {
+            "android": "1:457993106243:android:02fe6c135d3d14b99975f6",
+            "ios": "1:457993106243:ios:210d3071b8f30d649975f6",
+            "web": "1:457993106243:web:a3f1b7c8c2b6db3d9975f6"
+          }
+        }
+      }
+    }
+  }
 }

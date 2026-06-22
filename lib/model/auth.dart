@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/util/env.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -109,7 +109,7 @@ UserAuth userAuthFromToken(String token) {
   final isAdminFromRoles = allowedRoles.contains('admin');
 
   debugPrint(
-      "User roles: $allowedRoles, isAdmin: ${isAdmin || isAdminFromRoles}, isMod: $isMod");
+      "User roles: $allowedRoles, isAdmin: ${isAdmin || isAdminFromRoles}, isMod: $isMod",);
 
   final exp = jwt['exp'] as int;
 

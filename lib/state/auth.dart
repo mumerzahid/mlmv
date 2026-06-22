@@ -8,7 +8,7 @@ import 'package:peer_support_mlmv/state/user.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 
 final UserAuthNotifierProvider =
     AsyncNotifierProvider<UserAuthNotifier, UserAuth?>(UserAuthNotifier.new);
@@ -16,6 +16,11 @@ final UserAuthNotifierProvider =
 class UserAuthNotifier extends AsyncNotifier<UserAuth?> {
   late final SharedPreferences prefs;
   static const TOKEN_KEY = 'tokenPrefKey';
+
+  /// Prevents stacked Auth0 browser sessions (e.g. when opening /chats).
+  bool _silentLoginInProgress = false;
+  DateTime? _lastSilentLoginAttempt;
+  static const _silentLoginCooldown = Duration(seconds: 30);
 
   @override
   FutureOr<UserAuth?> build() async {
@@ -61,6 +66,10 @@ class UserAuthNotifier extends AsyncNotifier<UserAuth?> {
       return null;
     }
 
+    if (userAuth.isValid()) {
+      return userAuth;
+    }
+
     return _validateUserAuth(userAuth);
   }
 
@@ -73,13 +82,31 @@ class UserAuthNotifier extends AsyncNotifier<UserAuth?> {
   }
 
   Future<UserAuth?> attemptSilentLogin() async {
-    final response = await login(params: {"prompt": "none"});
-
-    if (response == null) {
-      await prefs.remove(TOKEN_KEY);
+    if (_silentLoginInProgress) {
+      debugPrint('Silent login already in progress, skipping duplicate request');
+      return state.valueOrNull;
     }
 
-    return response;
+    final lastAttempt = _lastSilentLoginAttempt;
+    if (lastAttempt != null &&
+        DateTime.now().difference(lastAttempt) < _silentLoginCooldown) {
+      debugPrint('Silent login cooldown active, skipping Auth0 web view');
+      return state.valueOrNull;
+    }
+
+    _silentLoginInProgress = true;
+    _lastSilentLoginAttempt = DateTime.now();
+    try {
+      final response = await login(params: {"prompt": "none"});
+
+      if (response == null) {
+        await prefs.remove(TOKEN_KEY);
+      }
+
+      return response;
+    } finally {
+      _silentLoginInProgress = false;
+    }
   }
 
   Future<UserAuth?> login({Map<String, String> params = const {}}) async {

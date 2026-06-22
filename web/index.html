@@ -42,13 +42,6 @@
 
     <link rel="manifest" href="manifest.json" />
 
-    <script>
-      // The value below is injected by flutter build, do not touch.
-      var serviceWorkerVersion = '{{flutter_service_worker_version}}';
-    </script>
-    <!-- This script adds the flutter initialization JS code -->
-    <script src="flutter.js" defer></script>
-
     <style>
       body {
         height: 100vh;
@@ -69,6 +62,16 @@
         }
       }
 
+      #splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        background-color: inherit;
+      }
+
       .loading_logo {
         animation: rotation 2s infinite linear;
       }
@@ -84,12 +87,13 @@
     </style>
   </head>
   <body>
-    <img
-      aria-hidden="true"
-      class="loading_logo"
-      src="assets/assets/mlmv-yinyang.svg"
-      alt="Loading"
-    />
+    <div id="splash" aria-hidden="true">
+      <img
+        class="loading_logo"
+        src="assets/assets/mlmv-yinyang.svg"
+        alt="Loading"
+      />
+    </div>
     <script>
       var localhost_names = ["localhost", "127.0.0.1", "0.0.0.0"];
 
@@ -101,24 +105,8 @@
       )
         window.location.protocol = "https:";
 
-      window.addEventListener("load", function (ev) {
-        {{flutter_js}}
-        {{flutter_build_config}}
-        // Download main.dart.js
-        _flutter.loader.load({
-          serviceWorker: {
-            serviceWorkerVersion: serviceWorkerVersion,
-          },
-          onEntrypointLoaded: function (engineInitializer) {
-            engineInitializer.initializeEngine().then(function (appRunner) {
-              const splash = document.getElementById("splash");
-              if (splash) splash.remove();
-              appRunner.runApp();
-            });
-          },
-        });
-      });
     </script>
+    <script src="flutter_bootstrap.js" async></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {

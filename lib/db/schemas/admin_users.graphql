@@ -1,5 +1,9 @@
-query AdminListUsers {
-  users(order_by: {name: asc}) {
+query AdminListUsers($limit: Int!, $offset: Int!) {
+  users(
+    limit: $limit
+    offset: $offset
+    order_by: [{name: asc_nulls_last}, {id: asc}]
+  ) {
     id
     name
     is_mod

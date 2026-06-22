@@ -4,7 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
 import 'package:peer_support_mlmv/pages/discover/filter_tags_categorised.dart';
 import 'package:peer_support_mlmv/pages/forum/state/forum_state.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/widgets/location/LocationSelectorButton.dart';
 

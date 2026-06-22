@@ -1,12 +1,11 @@
-import 'package:collection/collection.dart';
 import 'package:ferry/ferry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/db/blocking_handler.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/block_user.req.gql.dart';
 import 'package:peer_support_mlmv/db/schemas/__generated__/users.data.gql.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/chat.dart';
@@ -90,6 +89,19 @@ final supportersProvider = FutureProvider.autoDispose<List<User>>((ref) async {
 ///Errors if the user is not found or access is denied
 final publicUserProvider =
     StreamProviderFamily<User, UserId>((ref, user_id) async* {
+  if (user_id.value == '_') {
+    yield User(
+      uuid: user_id,
+      name: 'System',
+      is_supporter: false,
+      tags: [],
+      bio: 'Onboarding user',
+      is_verified: false,
+      location: null,
+    );
+    return;
+  }
+
   final client = await ref.read(ferryClientProvider.future);
 
   final request = GQueryUserReq(

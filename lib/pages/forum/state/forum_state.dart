@@ -1,7 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/pages/forum/model/content.dart';
 import 'package:peer_support_mlmv/pages/forum/model/response.dart';
 import 'package:peer_support_mlmv/pages/forum/model/post.dart';
@@ -74,7 +74,7 @@ class ForumNotifier extends Notifier<ForumState> {
         try {
           final post = Post.fromJson(postData);
           return post.copyWith(comments: _sortResponses(post.comments));
-        } catch (e, stackTrace) {
+        } catch (e) {
           rethrow;
         }
       }).toList();

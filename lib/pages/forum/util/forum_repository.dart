@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/model/location.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 

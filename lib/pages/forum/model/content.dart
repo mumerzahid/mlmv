@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 
 enum ContentType {
   post,

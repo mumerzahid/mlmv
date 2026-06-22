@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/pages/discover/filter_tags_categorised.dart';
 import 'package:peer_support_mlmv/util/semantics.dart';
 import 'package:peer_support_mlmv/util/theme.dart';

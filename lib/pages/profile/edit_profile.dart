@@ -1,18 +1,15 @@
 // import 'dart:ffi';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 import 'package:peer_support_mlmv/pages/profile/pick_image.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/util/UpdatingTextEditingControllerHook.dart';
 import 'package:peer_support_mlmv/state/edit_user.dart';
-import 'package:peer_support_mlmv/util/env.dart';
 import 'package:peer_support_mlmv/util/riverpod_ext.dart';
 import 'package:peer_support_mlmv/util/semantics.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
@@ -564,6 +561,7 @@ class _NameTextField extends HookConsumerWidget {
       onChanged: (value) =>
           ref.read(userDraftProvider.notifier).set_name(value),
       decoration: InputDecoration(
+        labelText: context.l10n.profile_name,
         hintText: context.l10n.profile_name_hinttext,
         border: underlineBorderStyle,
         enabledBorder: underlineBorderStyle,
@@ -766,6 +764,8 @@ class EditProfileBio extends HookConsumerWidget {
       minLines: 3,
       onChanged: (value) => ref.read(userDraftProvider.notifier).set_bio(value),
       decoration: InputDecoration(
+        labelText: context.l10n.profile_about_me,
+        hintText: context.l10n.profile_bio_hinttext,
         border: outlineBorderStyle,
         enabledBorder: outlineBorderStyle,
         focusedBorder: outlineBorderStyle,

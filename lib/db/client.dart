@@ -11,7 +11,7 @@ import 'package:peer_support_mlmv/db/update_chat_handler.dart';
 import 'package:peer_support_mlmv/util/env.dart';
 import 'package:peer_support_mlmv/util/ferry_ext.dart';
 
-Future<Store> build_ferry_store() async {
+Future<Store> buildFerryStore() async {
   await Hive.initFlutter();
 
   final box = await Hive.openBox<dynamic>("graphql");

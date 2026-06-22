@@ -760,6 +760,7 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
         firstCurve: Curves.easeOut,
         secondCurve: Curves.easeIn,
         firstChild: IconButton(
+          tooltip: context.translations.instantCommandsLabel,
           onPressed: () {
             if (_actionsShrunk) {
               setState(() => _actionsShrunk = false);
@@ -776,8 +777,8 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
           ),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(
-            height: 24,
-            width: 24,
+            height: 48,
+            width: 48,
           ),
           splashRadius: 24,
         ),
@@ -811,8 +812,20 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
       onPressed: _onAttachmentButtonPressed,
     );
 
-    return widget.attachmentButtonBuilder?.call(context, defaultButton) ??
-        defaultButton;
+    final themedButton =
+        widget.attachmentButtonBuilder?.call(context, defaultButton) ??
+            defaultButton;
+
+    return Semantics(
+      label: context.translations.addACommentOrSendLabel,
+      button: true,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: themedButton,
+      ),
+    );
   }
 
   /// Handle the platform-specific logic for selecting files.
@@ -1031,12 +1044,13 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: IconButton(
+                tooltip: context.translations.cancelLabel,
                 icon: StreamSvgIcon.closeSmall(),
                 splashRadius: 24,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(
-                  height: 24,
-                  width: 24,
+                  height: 48,
+                  width: 48,
                 ),
                 onPressed: _effectiveController.clear,
               ),
@@ -1045,7 +1059,14 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
               widget.actionsLocation == ActionsLocation.rightInside)
             _buildExpandActionsButton(context),
           if (widget.sendButtonLocation == SendButtonLocation.inside)
-            _buildSendButton(context),
+            Semantics(
+              label: _isEditing
+                  ? context.translations.editMessageLabel
+                  : context.translations.sendLabel,
+              button: true,
+              excludeSemantics: true,
+              child: _buildSendButton(context),
+            ),
         ],
       ),
     ).merge(passedDecoration);
@@ -1272,8 +1293,20 @@ class CustomStreamMessageInputState extends State<CustomStreamMessageInput>
       },
     );
 
-    return widget.commandButtonBuilder?.call(context, defaultButton) ??
-        defaultButton;
+    final themedButton =
+        widget.commandButtonBuilder?.call(context, defaultButton) ??
+            defaultButton;
+
+    return Semantics(
+      label: context.translations.searchGifLabel,
+      button: true,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: themedButton,
+      ),
+    );
   }
 
   /// Adds an attachment to the [messageInputController.attachments] map
@@ -1505,6 +1538,7 @@ class OGAttachmentPreview extends StatelessWidget {
         ),
         IconButton(
           visualDensity: VisualDensity.compact,
+          tooltip: context.translations.cancelLabel,
           icon: StreamSvgIcon.closeSmall(),
           onPressed: onDismissPreviewPressed,
         ),

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peer_support_mlmv/l10n/__generated__/l10n_en.dart';
 import 'package:peer_support_mlmv/main.dart';
-import 'package:peer_support_mlmv/model/Tag.dart';
+import 'package:peer_support_mlmv/model/tag.dart';
 
 void main() async {
   testWidgets('Supporter List Filter Functionality Test',

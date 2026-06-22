@@ -59,15 +59,22 @@ class ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
             _SlidingGradientTransform(slidePercent: _shimmerController.value),
       );
 
-  bool get isSized => (context.findRenderObject() as RenderBox).hasSize;
+  bool get isSized {
+    final renderObject = context.findRenderObject();
+    return renderObject is RenderBox && renderObject.hasSize;
+  }
 
-  Size get size => (context.findRenderObject() as RenderBox).size;
+  Size get size {
+    final renderObject = context.findRenderObject();
+    return (renderObject as RenderBox?)?.size ?? Size.zero;
+  }
 
   Offset getDescendantOffset({
     required RenderBox descendant,
     Offset offset = Offset.zero,
   }) {
-    final shimmerBox = context.findRenderObject() as RenderBox;
+    final shimmerBox = context.findRenderObject() as RenderBox?;
+    if (shimmerBox == null) return offset;
     return descendant.localToGlobal(offset, ancestor: shimmerBox);
   }
 
@@ -171,3 +178,35 @@ class _ShimmerLoadingState extends State<ShimmerLoading> {
     );
   }
 }
+
+class LoadingShimmer extends StatelessWidget {
+  final double height;
+  final double? width;
+  final BorderRadius? borderRadius;
+
+  const LoadingShimmer({
+    super.key,
+    required this.height,
+    this.width,
+    this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: ShimmerLoading(
+        isLoading: true,
+        child: Container(
+          height: height,
+          width: width ?? double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: borderRadius ?? BorderRadius.circular(16),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+

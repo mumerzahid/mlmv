@@ -55,16 +55,15 @@ class EditButton extends ConsumerWidget {
             : context.l10n.edit_action,
         onTap: handleEdit,
         child: SizedBox(
-          width: 32,
-          height: 32,
+          width: 48,
+          height: 48,
           child: IconButton(
             icon: Icon(
               isEditing ? Icons.cancel_outlined : Icons.edit_outlined,
               color: context.theme.colorScheme.onTertiary,
             ),
             onPressed: handleEdit,
-            splashRadius: 18,
-            padding: EdgeInsets.zero,
+            splashRadius: 24,
           ),
         ),
       ),

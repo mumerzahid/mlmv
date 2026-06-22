@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
-import 'package:peer_support_mlmv/model/User.dart';
+import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/model/chat.dart';
 import 'package:peer_support_mlmv/pages/auth/AuthRequiredWidget.dart';
 import 'package:peer_support_mlmv/pages/chat/chat_page.dart';
@@ -14,6 +14,8 @@ import 'package:peer_support_mlmv/pages/forum/widgets/response_widget.dart';
 import 'package:peer_support_mlmv/pages/admin/admin_console.dart';
 import 'package:peer_support_mlmv/pages/profile/edit_profile.dart';
 import 'package:peer_support_mlmv/pages/profile/view_profile.dart';
+import 'package:peer_support_mlmv/pages/emergency/emergency_module_dashboard.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_view.dart';
 import 'package:peer_support_mlmv/widgets/DefaultScaffold.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -89,6 +91,8 @@ enum NamedRoute {
   chats('chats'),
   chat('chat'),
   chatInfo('info'),
+  emergency('emergency'),
+  declare_emergency('declare_emergency'),
   initializing_chat('start_chat');
 
   final String name;
@@ -210,6 +214,20 @@ final router = GoRouter(
             ),
           ],
         ),
+        NamedRoute.emergency.build(
+          path: 'emergency',
+          builder: (context, state) => AuthRequiredWidget(
+            (context) => const EmergencyModuleDashboard(),
+            action: context.l10n.support_emergency,
+          ),
+          routes: [
+            NamedRoute.declare_emergency.build(
+              path: 'declare',
+              builder: (context, state) => const DeclareEmergencyView(),
+            ),
+          ],
+        ),
+
       ],
     ),
   ],

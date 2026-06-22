@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
@@ -7,6 +6,7 @@ import 'package:peer_support_mlmv/pages/forum/state/forum_state.dart';
 import 'package:peer_support_mlmv/pages/forum/state/showcase.dart';
 import 'package:peer_support_mlmv/pages/forum/widgets/new_post_button.dart';
 import 'package:peer_support_mlmv/pages/forum/widgets/refresh_button.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/util/functional.dart';
 import 'package:peer_support_mlmv/util/router.dart';
@@ -41,6 +41,11 @@ enum NavigationItem {
     Icons.chat_bubble_outline,
     NamedRoute.chats,
   ),
+  Emergency(
+    Icons.emergency,
+    Icons.emergency_outlined,
+    NamedRoute.emergency,
+  ),
   MyProfile(
     Icons.account_circle,
     Icons.account_circle_outlined,
@@ -60,15 +65,23 @@ enum NavigationItem {
   String getLabel(AppLocalizations l10n) => switch (this) {
         Supporters => l10n.supporters,
         Forum => l10n.forum,
+    Emergency => l10n.support_emergency,
         MyChats => l10n.my_chats,
         MyProfile => l10n.my_profile,
       };
 }
 
 class DefaultScaffold extends HookConsumerWidget {
-  const DefaultScaffold(this.bodyWidget, {super.key});
+  const DefaultScaffold(
+    this.bodyWidget, {
+    super.key,
+    this.showNavigation = true,
+    this.appBar,
+  });
 
   final Widget bodyWidget;
+  final bool showNavigation;
+  final PreferredSizeWidget? appBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,17 +107,24 @@ class DefaultScaffold extends HookConsumerWidget {
     final selectedNavigationIndex =
         selectedNavigation?.call(NavigationItem.values.indexOf);
 
-    //only show fab on top level
-    final showFab = NavigationItem.values
-        .any((item) => router.namedLocation(item.route.name) == location);
+    // Only show fab on top-level routes; hide on declare emergency where it overlaps controls.
+    final showFab = NavigationItem.values.any(
+          (item) => router.namedLocation(item.route.name) == location,
+        ) &&
+        !location.contains('/declare');
 
     double railWidth = 96;
 
-    final showRail =
+    final showRail = showNavigation &&
         MediaQuery.sizeOf(context).width > AppTheme.maxContentWidth + railWidth;
 
-    onNavIndexSelected(int value) =>
-        router.goTyped(NavigationItem.values[value].route);
+    onNavIndexSelected(int value) {
+      final item = NavigationItem.values[value];
+      if (item == NavigationItem.Emergency) {
+        ref.read(emergencyTabIndexProvider.notifier).state = 0;
+      }
+      router.goTyped(item.route);
+    }
 
     final navigationRail = Container(
       decoration: BoxDecoration(
@@ -149,6 +169,7 @@ class DefaultScaffold extends HookConsumerWidget {
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Scaffold(
+        appBar: appBar,
         body: Stack(
           children: [
             Row(
@@ -171,13 +192,13 @@ class DefaultScaffold extends HookConsumerWidget {
               ),
           ],
         ),
-        floatingActionButton: showFab
+        floatingActionButton: showNavigation && showFab
             ? MainPageScaffoldFab(
                 selectedNavigation: selectedNavigation,
               )
             : null,
         // floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-        bottomNavigationBar: showRail
+        bottomNavigationBar: !showNavigation || showRail
             ? null
             : FocusTraversalOrder(
                 order: navFocusOrder,

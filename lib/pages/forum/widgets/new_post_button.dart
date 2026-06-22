@@ -57,6 +57,7 @@ class NewPostButton extends ConsumerWidget {
         width: 48,
         height: 48,
         child: FloatingActionButton(
+          heroTag: 'newPostFab',
           hoverColor: context.theme.hoverColor,
           backgroundColor: context.theme.colorScheme.surface,
           foregroundColor: context.theme.colorScheme.onSurface,
@@ -69,6 +70,7 @@ class NewPostButton extends ConsumerWidget {
       buttonContent = SizedBox(
         height: 48,
         child: FloatingActionButton.extended(
+          heroTag: 'newPostFabExtended',
           backgroundColor: context.theme.colorScheme.surface,
           foregroundColor: context.theme.colorScheme.onSurface,
           onPressed: () => showNewPostDialogWithAuth(context, ref),

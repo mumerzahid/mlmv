@@ -67,16 +67,15 @@ class DeleteButton extends ConsumerWidget {
         action: context.l10n.delete_action,
         onTap: handleDelete,
         child: SizedBox(
-          width: 32,
-          height: 32,
+          width: 48,
+          height: 48,
           child: IconButton(
             icon: Icon(
               Icons.delete_outline,
               color: context.theme.colorScheme.onTertiary,
             ),
             onPressed: handleDelete,
-            splashRadius: 18,
-            padding: EdgeInsets.zero,
+            splashRadius: 24,
           ),
         ),
       ),
