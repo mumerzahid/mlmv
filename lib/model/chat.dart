@@ -13,11 +13,6 @@ class ChatId {
   }
 }
 
-ChatId chatIdFromChannelId(String channelId) {
-  int id = int.parse(channelId.split("-")[1]);
-  return ChatId(id);
-}
-
 ///A chat is valid only if it exists on the database and in stream chat
 ///This utility class is hydrated with user data
 sealed class Chat {

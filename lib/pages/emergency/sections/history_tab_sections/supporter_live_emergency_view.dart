@@ -7,9 +7,11 @@ class SupporterLiveEmergencyView extends ConsumerWidget {
   const SupporterLiveEmergencyView({
     super.key,
     required this.sessionId,
+    this.readOnly = false,
   });
 
   final String sessionId;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +44,11 @@ class SupporterLiveEmergencyView extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
-        EmergencyLiveChatSection(sessionId: sessionId),
+        EmergencyLiveChatSection(
+          sessionId: sessionId,
+          readOnly: readOnly,
+          showLocationButton: false,
+        ),
       ],
     );
   }

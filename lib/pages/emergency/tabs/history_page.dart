@@ -13,7 +13,10 @@ class HistoryPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uiState = ref.watch(emergencyPlanStateProvider);
-    final supporterSessionAsync = ref.watch(supporterLiveEmergencySessionProvider);
+    final supporterSessionAsync =
+        ref.watch(supporterLiveEmergencySessionProvider);
+    final supporterChatSessionAsync =
+        ref.watch(supporterEmergencyChatSessionProvider);
 
     if (uiState.isInitialLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -22,13 +25,18 @@ class HistoryPage extends HookConsumerWidget {
     final isEmergencyLive = uiState.isEmergencyLive;
     final historyEntries = uiState.historyEntries;
     final bool hasHistory = historyEntries.isNotEmpty;
-    final supporterSessionId = supporterSessionAsync.valueOrNull;
+    final supporterSessionId = supporterSessionAsync.valueOrNull ??
+        supporterChatSessionAsync.valueOrNull;
+    final isSupporterLiveChat = supporterSessionAsync.valueOrNull != null;
 
     Widget content;
     if (isEmergencyLive) {
       content = const LiveIncidentView();
     } else if (supporterSessionId != null) {
-      content = SupporterLiveEmergencyView(sessionId: supporterSessionId);
+      content = SupporterLiveEmergencyView(
+        sessionId: supporterSessionId,
+        readOnly: !isSupporterLiveChat,
+      );
     } else if (hasHistory) {
       content = const IncidentHistoryLogView();
     } else {
@@ -36,6 +44,10 @@ class HistoryPage extends HookConsumerWidget {
     }
 
     return SingleChildScrollView(
+      key: ValueKey(
+        'history-${isEmergencyLive ? 'live' : 'idle'}-'
+        '${supporterSessionId ?? 'none'}',
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: content,

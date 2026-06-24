@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/alert_message_section.dart';
@@ -10,6 +11,7 @@ import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_section
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/emergency_photos_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/gps_live_tracking_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/live_chat_supporter_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
 import 'package:peer_support_mlmv/pages/emergency/util/emergency_message_formatter.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
@@ -97,6 +99,10 @@ class DeclareEmergencyView extends HookConsumerWidget {
             ),
             const SizedBox(height: 16),
 
+            /// Live chat supporter selection
+            const LiveChatSupporterSection(),
+            const SizedBox(height: 16),
+
             /// Who are you with. it updates the STATUS field of alert message.
             CommonTextField(
               label: "Who are you with",
@@ -138,9 +144,23 @@ class DeclareEmergencyView extends HookConsumerWidget {
                 verticalPadding: 16,
                 isLoading: isSubmitting.value,
                 onPressed: () async {
+                  final state = ref.read(emergencyPlanStateProvider);
+                  if (state.enableLiveChat &&
+                      state.selectedLiveChatSupporterIds.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Select at least one support worker for live chat, '
+                          'or turn off the Live Chat option.',
+                        ),
+                        backgroundColor: Colors.orange,
+                      ),
+                    );
+                    return;
+                  }
+
                   isSubmitting.value = true;
                   
-                  final state = ref.read(emergencyPlanStateProvider);
                   final incidentType = state.selectedIncident;
                   final type = incidentType.isEmpty ? "Unknown" : incidentType;
 
@@ -193,6 +213,10 @@ class DeclareEmergencyView extends HookConsumerWidget {
                       return;
                     }
                     ref.read(emergencyTabIndexProvider.notifier).state = 2;
+                    await ref
+                        .read(emergencyPlanStateProvider.notifier)
+                        .refreshLiveSessionForHistoryTab();
+                    ref.invalidate(supporterLiveEmergencySessionProvider);
                     if (context.canPop()) {
                       context.pop();
                     } else {

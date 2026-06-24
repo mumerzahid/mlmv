@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/l10n/util.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/tabs/emergency_page.dart';
@@ -51,6 +52,15 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
       return () => tabController.removeListener(listener);
     }, [tabController],);
 
+    ref.listen(emergencyTabIndexProvider, (previous, next) {
+      if (next != 2) return;
+      ref
+          .read(emergencyPlanStateProvider.notifier)
+          .refreshLiveSessionForHistoryTab();
+      ref.invalidate(supporterLiveEmergencySessionProvider);
+      ref.invalidate(supporterEmergencyChatSessionProvider);
+    });
+
     final scalePoints = ref.watch(emergencyFontScaleProvider);
     final fontSizeSetting =
         ref.watch(fontSizeProvider).value ?? FontSizeSetting.system;
@@ -76,6 +86,8 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
     final isEmergencyLive = ref.watch(
       emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
     );
+    final supporterLiveSession =
+        ref.watch(supporterLiveEmergencySessionProvider).valueOrNull;
 
     Widget buildTab({required int index, required String assetPath, required String label,}) {
       final isSelected = tabController.index == index;
@@ -90,7 +102,7 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
         height: 22,
       );
 
-      if (index == 2 && isEmergencyLive) {
+      if (index == 2 && (isEmergencyLive || supporterLiveSession != null)) {
         icon = Badge(
           backgroundColor: Colors.red,
           smallSize: 10,

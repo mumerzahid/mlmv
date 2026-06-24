@@ -15,6 +15,12 @@ class LiveIncidentView extends ConsumerWidget {
     final sessionId = ref.watch(
       emergencyPlanStateProvider.select((s) => s.activeEmergencySessionId),
     );
+    final enableLiveChat = ref.watch(
+      emergencyPlanStateProvider.select((s) => s.enableLiveChat),
+    );
+    final selectedSupporters = ref.watch(
+      emergencyPlanStateProvider.select((s) => s.selectedLiveChatSupporterIds),
+    );
 
     return Column(
       children: [
@@ -22,13 +28,15 @@ class LiveIncidentView extends ConsumerWidget {
         const SizedBox(height: 40),
         BroadcastInitiatedCard(),
         const SizedBox(height: 20),
-        /// Just hide for now to share the apk then we'll enable it back, as this is a feature that is not fully ready yet and we want to share the apk with the client
-        // if (sessionId != null) ...[
-        //   EmergencyLiveChatSection(sessionId: sessionId),
-        //   const SizedBox(height: 24),
-        //   const Divider(),
-        //   const SizedBox(height: 20),
-        // ],
+        if (sessionId != null && enableLiveChat && selectedSupporters.isNotEmpty) ...[
+          EmergencyLiveChatSection(
+            sessionId: sessionId,
+            showLocationButton: true,
+          ),
+          const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 20),
+        ],
         AddUpdateField(),
         const SizedBox(height: 20),
         const Divider(),

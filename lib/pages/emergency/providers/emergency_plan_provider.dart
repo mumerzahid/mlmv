@@ -10,6 +10,8 @@ import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repos
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/service/emergency_notification_service.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_stream_invite_service.dart';
+import 'package:peer_support_mlmv/state/chat.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/state/supabase_client.dart';
 import 'package:peer_support_mlmv/util/debug_log_full.dart';
@@ -43,19 +45,25 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default([]) List<HistoryLogEntry> historyEntries,
     @Default('') String selectedIncident,
     @Default('Unknown') String currentLocationAddress,
+    @Default(false) bool enableLiveChat,
+    @Default([]) List<String> selectedLiveChatSupporterIds,
   }) = _EmergencyPlanUIState;
 }
 
 class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
+  String? _loadedForUserId;
+  bool _initialDataLoadInProgress = false;
+
   @override
   EmergencyPlanUIState build() {
     // Watch the user ID. When it changes (login/logout), this build method
     // will re-run, effectively resetting the state and re-triggering data load.
     final userIdAsync = ref.watch(currentUserIdProvider);
+    final userId = userIdAsync.valueOrNull?.value;
 
     // We only trigger the load if we have a user.
     // If not, the UI will be blocked by AuthRequiredWidget anyway.
-    if (userIdAsync.hasValue && userIdAsync.value != null) {
+    if (userId != null && userId != _loadedForUserId) {
       _loadInitialData();
     }
 
@@ -63,39 +71,76 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
   }
 
   Future<void> _loadInitialData() async {
+    if (_initialDataLoadInProgress) return;
+
     final userId = await ref.read(currentUserIdProvider.future);
     if (userId == null) return;
 
-    // Block logic and explicitly Await the SupabaseClient to ensure repositories don't retrieve null references!
+    _initialDataLoadInProgress = true;
+    try {
+      // Block logic and explicitly Await the SupabaseClient to ensure repositories don't retrieve null references!
+      await ref.read(supabaseClientProvider.future);
+
+      final repo = ref.read(emergencyPlanRepositoryProvider);
+
+      // Help debug: Print current local state to console
+      await repo.debugPrintBox();
+
+      // 1. Load from Hive for immediate UI update
+      final localPlan = await repo.loadFromLocal(userId.value);
+      if (localPlan != null) {
+        state = state.copyWith(
+          plan: localPlan,
+        );
+      }
+
+      // 2. Fetch from Supabase in background
+      final remotePlan = await repo.fetchFromRemote(userId.value);
+      if (remotePlan != null) {
+        state = state.copyWith(plan: remotePlan);
+        // Also update local cache
+        await repo.saveToLocal(userId.value, remotePlan);
+      }
+
+      // 3. Load active session & complete history
+      await _applyActiveSessionFromServer(userId.value);
+
+      // Full ledger for resolved/past sessions; live session keeps its own log above.
+      final historyRepo = ref.read(emergencyHistoryRepositoryProvider);
+      final allHistory = await historyRepo.fetchAllHistory(userId.value);
+      if (!state.isEmergencyLive) {
+        state = state.copyWith(historyEntries: allHistory);
+      }
+
+      state = state.copyWith(isInitialLoading: false);
+      _loadedForUserId = userId.value;
+    } finally {
+      _initialDataLoadInProgress = false;
+    }
+  }
+
+  /// Keeps the History tab in sync when it is already visible (e.g. declare
+  /// completed while the user is on History, or Supabase was slow on first load).
+  Future<void> refreshLiveSessionForHistoryTab() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    if (userId == null) return;
+
     await ref.read(supabaseClientProvider.future);
+    await _applyActiveSessionFromServer(userId.value);
+  }
 
-    final repo = ref.read(emergencyPlanRepositoryProvider);
-
-    // Help debug: Print current local state to console
-    await repo.debugPrintBox();
-
-    // 1. Load from Hive for immediate UI update
-    final localPlan = await repo.loadFromLocal(userId.value);
-    if (localPlan != null) {
-      state = state.copyWith(
-        plan: localPlan,
-      );
-    }
-
-    // 2. Fetch from Supabase in background
-    final remotePlan = await repo.fetchFromRemote(userId.value);
-    if (remotePlan != null) {
-      state = state.copyWith(plan: remotePlan);
-      // Also update local cache
-      await repo.saveToLocal(userId.value, remotePlan);
-    }
-
-    // 3. Load active session & complete history
+  Future<void> _applyActiveSessionFromServer(String userId) async {
     final historyRepo = ref.read(emergencyHistoryRepositoryProvider);
+    final activeSession = await historyRepo.fetchActiveSession(userId);
 
-    // Check if there's a live incident first
-    final activeSession = await historyRepo.fetchActiveSession(userId.value);
     if (activeSession != null) {
+      final chatRepo = ref.read(emergencyChatRepositoryProvider);
+      final participants = await chatRepo.fetchParticipants(activeSession.sessionId);
+      final supporterIds = participants
+          .where((p) => p.role == 'supporter')
+          .map((p) => p.userId)
+          .toList();
+
       state = state.copyWith(
         activeEmergencySessionId: activeSession.sessionId,
         selectedIncident: activeSession.incidentType,
@@ -107,8 +152,9 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         temporaryContacts: activeSession.temporaryContacts,
         attachedMedia: activeSession.sessionPhotos,
         isEmergencyLive: true,
-        // Current session logs only (includes LOCATION updates saved so far).
         historyEntries: activeSession.historyEntries,
+        enableLiveChat: supporterIds.isNotEmpty,
+        selectedLiveChatSupporterIds: supporterIds,
       );
       if (activeSession.isTrackingEnabled) {
         final duration = activeSession.trackingDuration;
@@ -118,23 +164,12 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
               );
         });
       }
-    } else if (state.isEmergencyLive || state.activeEmergencySessionId != null) {
-      // Server has no live session but local state still thinks one is active
-      // (e.g. marked safe elsewhere). Clear declare fields for a fresh start.
-      state = state.copyWith(
-        isEmergencyLive: false,
-        activeEmergencySessionId: null,
-      );
-      _resetDeclareFormForNewSession();
+      return;
     }
 
-    // Full ledger for resolved/past sessions; live session keeps its own log above.
-    final allHistory = await historyRepo.fetchAllHistory(userId.value);
-    if (!state.isEmergencyLive) {
-      state = state.copyWith(historyEntries: allHistory);
-    }
-
-    state = state.copyWith(isInitialLoading: false);
+    // Do not clear a live session that was just declared locally while the
+    // server fetch is still catching up — that race left History stuck on the
+    // empty/past view until a full reload.
   }
 
   void updateField(EmergencyPlan Function(EmergencyPlan) update) {
@@ -205,6 +240,24 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
   void toggleEmail({required bool value}) {
     state = state.copyWith(sendEmail: value);
+  }
+
+  void toggleLiveChat({required bool value}) {
+    state = state.copyWith(
+      enableLiveChat: value,
+      selectedLiveChatSupporterIds:
+          value ? state.selectedLiveChatSupporterIds : [],
+    );
+  }
+
+  void toggleLiveChatSupporter({required String supporterId}) {
+    final selected = [...state.selectedLiveChatSupporterIds];
+    if (selected.contains(supporterId)) {
+      selected.remove(supporterId);
+    } else {
+      selected.add(supporterId);
+    }
+    state = state.copyWith(selectedLiveChatSupporterIds: selected);
   }
 
   void updateWhoAreYouWith({required String value}) {
@@ -324,107 +377,117 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     }
 
     final notificationMessage = fullMessage ??
-          "Who: ${state.whoAreYouWith}\nSituation: ${state.currentSituation}";
+        "Who: ${state.whoAreYouWith}\nSituation: ${state.currentSituation}";
 
-      // Add a log with the SIMPLE string for Supabase
-      await repo.addEmergencyUpdate(
-        userId.value,
-        sessionId,
-        'STARTED',
-        message: "Broadcasted emergency with complete plan",
-      );
+    // Add a log with the SIMPLE string for Supabase
+    await repo.addEmergencyUpdate(
+      userId.value,
+      sessionId,
+      'STARTED',
+      message: "Broadcasted emergency with complete plan",
+    );
 
+    final ownerName =
+        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+
+    if (state.enableLiveChat && state.selectedLiveChatSupporterIds.isNotEmpty) {
       final chatRepo = ref.read(emergencyChatRepositoryProvider);
-      final supporterIds = await fetchChatPartnerUserIds(ref, userId.value);
-      final ownerName =
-          state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
       await chatRepo.setupGroupRoom(
         sessionId: sessionId,
         ownerId: userId.value,
-        supporterUserIds: supporterIds,
+        supporterUserIds: state.selectedLiveChatSupporterIds,
         ownerDisplayName: ownerName,
         incidentType: type,
       );
+      final streamClient = await ref.read(streamClientProvider.future);
+      await sendEmergencyLiveChatInviteViaStream(
+        client: streamClient,
+        sessionId: sessionId,
+        ownerId: userId.value,
+        supporterUserIds: state.selectedLiveChatSupporterIds,
+        ownerName: ownerName,
+        incidentType: type,
+      );
+    }
 
-      // 2. Prepare any attached photos FIRST to get public URLs for the initial alert
-      final List<String> imageUrls = [];
-      if (state.attachedMedia.isNotEmpty) {
-        for (final media in state.attachedMedia) {
-          final publicUrl = await _uploadAttachmentIfNeeded(
-            repo: repo,
-            userId: userId.value,
-            sessionId: sessionId,
-            media: media,
-          );
-          if (publicUrl != null) {
-            imageUrls.add(publicUrl);
-          }
+    // 2. Prepare any attached photos FIRST to get public URLs for the initial alert
+    final List<String> imageUrls = [];
+    if (state.attachedMedia.isNotEmpty) {
+      for (final media in state.attachedMedia) {
+        final publicUrl = await _uploadAttachmentIfNeeded(
+          repo: repo,
+          userId: userId.value,
+          sessionId: sessionId,
+          media: media,
+        );
+        if (publicUrl != null) {
+          imageUrls.add(publicUrl);
         }
       }
+    }
 
-      // 3. Trigger Notifications with the FULL message AND public image URLs
-      final notificationPayload = {
-        'senderName':
-            state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
-        'incidentType': type,
-        'logType': 'STARTED',
-        'message':
-            "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
-        'trackingUrl':
-            "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-        'imageUrls': imageUrls,
-        'showTrackingUrl': isTrackingEnabled,
-        'sendSms': state.sendSms,
-        'sendEmail': state.sendEmail,
-        'contactsCount': state.plan.contacts.length,
-      };
-      debugLogFull(
-        '[EmergencyDeclare] Notification payload (Twilio/SendGrid)',
-        notificationPayload,
-      );
+    // 3. Trigger Notifications with the FULL message AND public image URLs
+    final notificationPayload = {
+      'senderName':
+          state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      'incidentType': type,
+      'logType': 'STARTED',
+      'message':
+          "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
+      'trackingUrl':
+          "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
+      'imageUrls': imageUrls,
+      'showTrackingUrl': isTrackingEnabled,
+      'sendSms': state.sendSms,
+      'sendEmail': state.sendEmail,
+      'contactsCount': state.plan.contacts.length,
+    };
+    debugLogFull(
+      '[EmergencyDeclare] Notification payload (Twilio/SendGrid)',
+      notificationPayload,
+    );
 
-      await EmergencyNotificationService.sendEmergencyAlert(
-        senderName:
-            state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
-        incidentType: type,
-        logType: 'STARTED',
-        message:
-            "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
-        trackingUrl:
-            "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-        contacts: state.plan.contacts,
-        // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
-        imageUrls: imageUrls,
-        showTrackingUrl: isTrackingEnabled,
-        sendSms: state.sendSms,
-        sendEmail: state.sendEmail,
-      );
+    await EmergencyNotificationService.sendEmergencyAlert(
+      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      incidentType: type,
+      logType: 'STARTED',
+      message:
+          "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
+      trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
+      contacts: state.plan.contacts,
+      // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
+      imageUrls: imageUrls,
+      showTrackingUrl: isTrackingEnabled,
+      sendSms: state.sendSms,
+      sendEmail: state.sendEmail,
+    );
 
-      /// Added this portion for the history entries to be added when the emergency is started ||
-      final now = DateTime.now();
-      final List<HistoryLogEntry> newEntries = [
-        HistoryLogEntry(
-          type: type,
-          timestamp: now,
-          isMarkedSafe: false,
-          updateMessage: "Broadcasted emergency with complete plan",
-        ),
-        ...state.attachedMedia.map((media) => HistoryLogEntry(
-              type: type,
-              timestamp: now.add(const Duration(milliseconds: 1)),
-              isMarkedSafe: false,
-              updateImage: media,
-            )),
-      ];
+    /// Added this portion for the history entries to be added when the emergency is started ||
+    final now = DateTime.now();
+    final List<HistoryLogEntry> newEntries = [
+      HistoryLogEntry(
+        type: type,
+        timestamp: now,
+        isMarkedSafe: false,
+        updateMessage: "Broadcasted emergency with complete plan",
+      ),
+      ...state.attachedMedia.map((media) => HistoryLogEntry(
+            type: type,
+            timestamp: now.add(const Duration(milliseconds: 1)),
+            isMarkedSafe: false,
+            updateImage: media,
+          )),
+    ];
 
-      final sessionPhotos = await repo.fetchSessionAttachmentMedia(sessionId);
+    final sessionPhotos = await repo.fetchSessionAttachmentMedia(sessionId);
 
-      state = state.copyWith(
-        isEmergencyLive: true,
-        activeEmergencySessionId: sessionId,
-        attachedMedia: sessionPhotos,
-        historyEntries: [...newEntries, ...state.historyEntries],
-      );
+    state = state.copyWith(
+      isEmergencyLive: true,
+      activeEmergencySessionId: sessionId,
+      selectedIncident: type,
+      attachedMedia: sessionPhotos,
+      historyEntries: [...newEntries, ...state.historyEntries],
+    );
     return true;
   }
 
@@ -498,6 +561,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       sendSms: true,
       sendEmail: true,
       selectedIncident: '',
+      enableLiveChat: false,
+      selectedLiveChatSupporterIds: [],
     );
     Future.microtask(
       () => ref.read(locationTrackingProvider.notifier).resetForNewEmergency(),
@@ -597,6 +662,60 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       isTrackingEnabled: isTrackingEnabled,
       trackingDuration: trackingDuration,
     );
+
+    final ownerName =
+        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+
+    if (state.enableLiveChat &&
+        state.selectedLiveChatSupporterIds.isNotEmpty) {
+      final chatRepo = ref.read(emergencyChatRepositoryProvider);
+      final existingParticipants = await chatRepo.fetchParticipants(sessionId);
+
+      if (existingParticipants.isEmpty) {
+        // Case 1: Room was never set up because emergency was started without supporters.
+        // Set up the room and invite all currently selected supporters.
+        await chatRepo.setupGroupRoom(
+          sessionId: sessionId,
+          ownerId: userId.value,
+          supporterUserIds: state.selectedLiveChatSupporterIds,
+          ownerDisplayName: ownerName,
+          incidentType: type,
+        );
+        final streamClient = await ref.read(streamClientProvider.future);
+        await sendEmergencyLiveChatInviteViaStream(
+          client: streamClient,
+          sessionId: sessionId,
+          ownerId: userId.value,
+          supporterUserIds: state.selectedLiveChatSupporterIds,
+          ownerName: ownerName,
+          incidentType: type,
+        );
+      } else {
+        // Case 2: Room already exists. Compare and add/notify only newly selected supporters.
+        final existingIds = existingParticipants.map((p) => p.userId).toSet();
+        final newSupporterIds = state.selectedLiveChatSupporterIds
+            .where((id) => !existingIds.contains(id))
+            .toList();
+
+        if (newSupporterIds.isNotEmpty) {
+          await chatRepo.addSupportersToRoom(
+            sessionId: sessionId,
+            ownerId: userId.value,
+            supporterUserIds: newSupporterIds,
+            ownerDisplayName: ownerName,
+          );
+          final streamClient = await ref.read(streamClientProvider.future);
+          await sendEmergencyLiveChatInviteViaStream(
+            client: streamClient,
+            sessionId: sessionId,
+            ownerId: userId.value,
+            supporterUserIds: newSupporterIds, // Invite/notify ONLY the new supporter(s)
+            ownerName: ownerName,
+            incidentType: type,
+          );
+        }
+      }
+    }
 
     // 2. Prepare any attached photos FIRST to get public URLs
     final List<String> imageUrls = [];

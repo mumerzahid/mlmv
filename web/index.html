@@ -105,16 +105,33 @@
       )
         window.location.protocol = "https:";
 
+      // Legacy hash URLs (/#/chats/5) -> path URLs (/chats/5) for usePathUrlStrategy.
+      (function () {
+        var hash = window.location.hash;
+        if (hash && hash.indexOf("#/") === 0) {
+          var path = hash.slice(1);
+          var search = window.location.search || "";
+          window.history.replaceState(null, "", path + search);
+        }
+      })();
+
+      window.addEventListener("flutter-first-frame", function () {
+        var splash = document.getElementById("splash");
+        if (splash) splash.remove();
+      });
     </script>
     <script src="flutter_bootstrap.js" async></script>
     <script>
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker
-            .register("/firebase-messaging-sw.js")
-            .catch((err) => {
-              console.error("Service worker registration failed:", err);
-            });
+        navigator.serviceWorker
+          .register("/firebase-messaging-sw.js")
+          .then((registration) => {
+            console.log("Service worker registered successfully");
+            registration.update();
+          })
+          .catch((err) => {
+            console.error("Service worker registration failed:", err);
+          });
           navigator.serviceWorker.addEventListener("message", (event) => {
             if (!event.data.action) {
               return;
@@ -122,12 +139,15 @@
 
             switch (event.data.action) {
               case "redirect-from-notificationclick":
-                window.location.href = event.data.url;
+                if (!document.querySelector("flutter-view") && event.data.url) {
+                  window.location.assign(event.data.url);
+                } else if (event.data.url) {
+                  window.dispatchEvent(new CustomEvent('flutter-redirect', { detail: event.data.url }));
+                }
                 break;
               // no default
             }
           });
-        });
       }
     </script>
   </body>

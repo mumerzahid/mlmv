@@ -4,12 +4,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:peer_support_mlmv/model/chat.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_push_service.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_stream_invite_service.dart';
 import 'package:peer_support_mlmv/state/chat.dart';
-import 'package:stream_chat_flutter/stream_chat_flutter.dart';
+import 'package:peer_support_mlmv/util/notification_routing.dart';
+import 'package:peer_support_mlmv/util/web_fcm_notification.dart';
+import 'package:stream_chat_flutter/stream_chat_flutter.dart' as stream_chat;
 import 'dart:developer' as developer;
+import 'package:universal_html/html.dart' as html;
 
 FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
+
+bool _notificationCallbacksRegistered = false;
 
 final firebaseMessagingServiceProvider =
     FutureProvider<FirebaseMessagingService>((ref) async {
@@ -24,39 +31,66 @@ final firebaseMessagingServiceProvider =
   return service;
 });
 
-Future<void> setupNotificationCallback(
-  void Function(ChatId) handleChatMessage,
-) async {
+Future<void> setupNotificationCallback({
+  required void Function(ChatId) handleChatMessage,
+  void Function()? handleEmergencyChat,
+}) async {
+  if (_notificationCallbacksRegistered) {
+    return;
+  }
+  _notificationCallbacksRegistered = true;
+
   await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
     alert: true, // Required to display a heads up notification
     badge: true,
     sound: true,
   );
+
+  void routeFromMessage(RemoteMessage message) {
+    final data = message.data.map(
+      (key, value) => MapEntry(key, value?.toString() ?? ''),
+    );
+
+    if (isEmergencyNotificationData(data)) {
+      handleEmergencyChat?.call();
+      return;
+    }
+
+    final chatId = tryChatIdFromNotificationChannelId(data['channel_id']);
+    if (chatId != null) {
+      handleChatMessage(chatId);
+    }
+  }
+
   // Get any messages which caused the application to open from
   // a terminated state.
   RemoteMessage? initialMessage =
       await FirebaseMessaging.instance.getInitialMessage();
 
-  // If the message also contains a data property with a "type" of "chat",
-  // navigate to a chat screen
   if (initialMessage != null) {
-    handleChatMessage(chatIdFromFCM(initialMessage));
+    routeFromMessage(initialMessage);
   }
 
-  // Also handle any interaction when the app is in the background via a
-  // Stream listener
-  FirebaseMessaging.onMessageOpenedApp
-      .listen((m) => handleChatMessage(chatIdFromFCM(m)));
+  FirebaseMessaging.onMessageOpenedApp.listen(routeFromMessage);
 
-  setupLocalNotificationCallback(handleChatMessage);
+  await setupLocalNotificationCallback(
+    handleChatMessage: handleChatMessage,
+    handleEmergencyChat: handleEmergencyChat,
+  );
 }
 
-ChatId chatIdFromFCM(RemoteMessage message) =>
-    chatIdFromChannelId(message.data['channel_id'] as String);
+const _emergencyChatPayloadPrefix = 'emergency_chat:';
 
-Future<void> setupLocalNotificationCallback(
-  void Function(ChatId) handleChatMessage,
-) async {
+String emergencyChatInvitePayload(String sessionId) =>
+    '$_emergencyChatPayloadPrefix$sessionId';
+
+bool isEmergencyChatInvitePayload(String payload) =>
+    payload.startsWith(_emergencyChatPayloadPrefix);
+
+Future<void> setupLocalNotificationCallback({
+  required void Function(ChatId) handleChatMessage,
+  void Function()? handleEmergencyChat,
+}) async {
   var initializationSettingsAndroid =
       const AndroidInitializationSettings('@mipmap/app_icon');
   var initializationSettingsIOS = const DarwinInitializationSettings();
@@ -65,11 +99,27 @@ Future<void> setupLocalNotificationCallback(
     iOS: initializationSettingsIOS,
   );
 
+  void routeFromPayload(String? payload) {
+    if (payload == null) return;
+    if (isEmergencyChatInvitePayload(payload)) {
+      handleEmergencyChat?.call();
+      return;
+    }
+    if (isEmergencyNotificationChannelId(payload)) {
+      handleEmergencyChat?.call();
+      return;
+    }
+    final chatId = tryChatIdFromNotificationChannelId(payload);
+    if (chatId != null) {
+      handleChatMessage(chatId);
+    }
+  }
+
   await _flutterLocalNotificationsPlugin.initialize(
     initializationSettings,
     onDidReceiveNotificationResponse: (response) async {
       developer.log('Notification tap: app launching from background state.');
-      handleChatMessage(chatIdFromChannelId(response.payload!));
+      routeFromPayload(response.payload);
     },
   );
 
@@ -77,14 +127,9 @@ Future<void> setupLocalNotificationCallback(
       await _flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
   if (notificationAppLaunchDetails?.didNotificationLaunchApp == true) {
     developer.log('Notification tap: app launching from terminated state.');
-    handleChatMessage(
-      chatIdFromChannelId(
-        notificationAppLaunchDetails!.notificationResponse!.payload!,
-      ),
+    routeFromPayload(
+      notificationAppLaunchDetails!.notificationResponse!.payload,
     );
-    // handleNotificationResponse(
-    //   notificationAppLaunchDetails!.notificationResponse!,
-    // );
   }
 }
 
@@ -108,25 +153,95 @@ Future<void> firebaseMessagingBackgroundHandler(
   // encodeToNotification(message);
 }
 
-void encodeToNotification(RemoteMessage message) {
-  if (message.data.isNotEmpty) {
+/// Shows a local notification for FCM messages received while the app is open.
+/// Emergency live chat invites use Stream channels `emergency-<sessionId>` or
+/// legacy [type=emergency_chat]. Emergency chat messages themselves do not send FCM pushes.
+void showForegroundNotification(RemoteMessage message) {
+  final data = message.data.map(
+    (key, value) => MapEntry(key.toString(), value?.toString() ?? ''),
+  );
+  final isEmergency = isEmergencyNotificationData(data);
+
+  final title = message.notification?.title ??
+      (isEmergency ? 'Emergency live chat' : 'New message');
+  final body = message.notification?.body ??
+      (isEmergency ? 'Tap to join the live chat.' : 'You have a new message');
+
+  if (kIsWeb) {
+    unawaited(
+      showWebPushNotification(title: title, body: body, data: data),
+    );
+    return;
+  }
+
+  if (isEmergency) {
+    final sessionId = emergencySessionIdFromNotificationData(data) ?? '';
     _showNotification(
-      message.notification!.title!,
-      message.notification!.body!,
-      chatIdFromFCM(message).channel_id,
+      title,
+      body,
+      emergencyChatInvitePayload(sessionId),
+      isEmergencyInvite: true,
+    );
+    return;
+  }
+
+  final channelId = data['channel_id'];
+  if (channelId != null && channelId.isNotEmpty) {
+    _showNotification(
+      title,
+      body,
+      channelId,
+      isEmergencyInvite: isEmergencyInviteStreamChannelId(channelId),
     );
   }
+}
+
+void _handleStreamEmergencyInviteMessage({
+  required stream_chat.Message message,
+  required String channelId,
+  required String? currentUserId,
+}) {
+  if (currentUserId != null && message.user?.id == currentUserId) return;
+  if (!isEmergencyInviteStreamChannelId(channelId)) return;
+
+  final sessionId = emergencySessionIdFromNotificationData({
+        'channel_id': channelId,
+        'session_id': message.extraData['session_id']?.toString() ?? '',
+      }) ??
+      '';
+
+  final data = <String, String>{
+    'channel_id': channelId,
+    if (sessionId.isNotEmpty) 'session_id': sessionId,
+  };
+
+  final title = 'Emergency live chat';
+  final body = message.text ?? 'Tap to join the live chat.';
+
+  if (kIsWeb) {
+    unawaited(showWebPushNotification(title: title, body: body, data: data));
+    return;
+  }
+
+  _showNotification(
+    title,
+    body,
+    emergencyChatInvitePayload(sessionId),
+    isEmergencyInvite: true,
+  );
 }
 
 Future<void> _showNotification(
   String title,
   String body,
-  String payload,
-) async {
-  const String channelId = '0';
-  const String channelName = 'messages';
+  String payload, {
+  bool isEmergencyInvite = false,
+}) async {
+  final String channelId = isEmergencyInvite ? 'emergency_chat' : '0';
+  final String channelName =
+      isEmergencyInvite ? 'Emergency live chat' : 'messages';
 
-  var androidPlatformChannelSpecifics = const AndroidNotificationDetails(
+  var androidPlatformChannelSpecifics = AndroidNotificationDetails(
     channelId,
     channelName,
     importance: Importance.max,
@@ -154,6 +269,7 @@ Future<void> _showNotification(
 class FirebaseMessagingService {
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   StreamSubscription<String?>? _tokenSubscription;
+  StreamSubscription<stream_chat.Event>? _streamMessageSubscription;
 
   static Future<FirebaseMessagingService> create() async {
     final service = FirebaseMessagingService._();
@@ -182,17 +298,16 @@ class FirebaseMessagingService {
       '[FirebaseMessagingService] Permissions requested',
     );
 
-    ///ios handles foreground messages by default
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        developer.log("Received foreground message: ${message.data}");
-        encodeToNotification(message);
-      });
+    await logFcmTokenForTesting();
 
-      developer.log(
-        '[FirebaseMessagingService] Foreground message handler registered',
-      );
-    }
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      developer.log("Received foreground message: ${message.data}");
+      showForegroundNotification(message);
+    });
+
+    developer.log(
+      '[FirebaseMessagingService] Foreground message handler registered',
+    );
 
     //we now only use notification payloads
     // if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android)) {
@@ -208,8 +323,22 @@ class FirebaseMessagingService {
     );
   }
 
-  void handleStreamLogin({required StreamChatClient streamChatClient}) async {
+  void handleStreamLogin({required stream_chat.StreamChatClient streamChatClient}) async {
     _tokenSubscription?.cancel();
+    _streamMessageSubscription?.cancel();
+
+    _streamMessageSubscription =
+        streamChatClient.on(stream_chat.EventType.messageNew).listen((event) {
+      final message = event.message;
+      final channelId = event.cid?.split(':').last;
+      if (message == null || channelId == null) return;
+
+      _handleStreamEmergencyInviteMessage(
+        message: message,
+        channelId: channelId,
+        currentUserId: streamChatClient.state.currentUser?.id,
+      );
+    });
 
     void addDeviceToStreamBackend(String? token) async {
       if (token != null && streamChatClient.state.currentUser != null) {
@@ -218,7 +347,7 @@ class FirebaseMessagingService {
         );
         await streamChatClient.addDevice(
           token,
-          PushProvider.firebase,
+          stream_chat.PushProvider.firebase,
           pushProviderName: 'peer-support-mlmv',
         );
         developer.log(
@@ -228,6 +357,16 @@ class FirebaseMessagingService {
         developer.log(
           '[firebase_messaging_service.dart] Skipping token registration: user not connected',
         );
+      }
+    }
+
+    if (kIsWeb) {
+      try {
+        developer.log('[firebase_messaging_service.dart] Waiting for ServiceWorker to become active...');
+        await html.window.navigator.serviceWorker?.ready;
+        developer.log('[firebase_messaging_service.dart] ServiceWorker is active.');
+      } catch (e) {
+        developer.log('[firebase_messaging_service.dart] Error waiting for ServiceWorker: $e');
       }
     }
 

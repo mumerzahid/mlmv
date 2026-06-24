@@ -13,9 +13,14 @@ import 'package:peer_support_mlmv/state/themeMode.dart';
 import 'package:peer_support_mlmv/util/firebase_messaging_service.dart';
 import 'package:peer_support_mlmv/util/env.dart';
 import 'package:peer_support_mlmv/util/riverpod_logger.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
+import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/chat.dart';
+import 'package:peer_support_mlmv/state/supabase_client.dart';
 import 'package:peer_support_mlmv/util/router.dart';
+import 'package:peer_support_mlmv/util/web_notification_redirect.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:stack_trace/stack_trace.dart' as stack_trace;
@@ -24,12 +29,14 @@ import 'package:peer_support_mlmv/widgets/FocusHighlightOverlay.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:peer_support_mlmv/firebase_options.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 final focusRect = ValueNotifier<Rect?>(null);
 
 void main() async {
   // Configure Google Fonts to use preloaded fonts on web
   if (kIsWeb) {
+    usePathUrlStrategy();
     GoogleFonts.config.allowRuntimeFetching = false;
   }
 
@@ -136,16 +143,71 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
 
     useEffect(
       () {
-        setupNotificationCallback((ChatId chatId) {
-          router.goTyped(
-            NamedRoute.chat,
-            params: [
-              ChatIdParam(
-                chatId,
+        Future<void> navigateWhenReady(void Function() navigate) async {
+          await ref.read(currentUserIdProvider.future);
+          await ref.read(streamClientProvider.future);
+          navigate();
+        }
+
+        Future<void> navigateEmergencyWhenReady() async {
+          await ref.read(currentUserIdProvider.future);
+          await ref.read(supabaseClientProvider.future);
+          ref.invalidate(supporterLiveEmergencySessionProvider);
+          ref.read(emergencyTabIndexProvider.notifier).state = 2;
+          router.goTyped(NamedRoute.emergency);
+        }
+
+        setupNotificationCallback(
+          handleChatMessage: (ChatId chatId) {
+            navigateWhenReady(
+              () => router.goTyped(
+                NamedRoute.chat,
+                params: [
+                  ChatIdParam(chatId),
+                ],
               ),
-            ],
+            );
+          },
+          handleEmergencyChat: navigateEmergencyWhenReady,
+        );
+
+        if (kIsWeb) {
+          installWebNotificationRedirect(
+            navigateEmergency: navigateEmergencyWhenReady,
+            navigateChat: (chatId) => navigateWhenReady(
+              () => router.goTyped(
+                NamedRoute.chat,
+                params: [ChatIdParam(chatId)],
+              ),
+            ),
           );
-        });
+        }
+
+        if (kIsWeb) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final uri = Uri.base;
+            if (uri.queryParameters['notification'] == 'emergency_chat' ||
+                uri.path.startsWith('/emergency')) {
+              navigateEmergencyWhenReady();
+              return;
+            }
+
+            final chatMatch =
+                RegExp(r'^/chats/(\d+)$').firstMatch(uri.path);
+            if (chatMatch != null) {
+              final chatId = int.tryParse(chatMatch.group(1)!);
+              if (chatId != null) {
+                navigateWhenReady(
+                  () => router.goTyped(
+                    NamedRoute.chat,
+                    params: [ChatIdParam(ChatId(chatId))],
+                  ),
+                );
+              }
+            }
+          });
+        }
+
         return;
       },
       const [],

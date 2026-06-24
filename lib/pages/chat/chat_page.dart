@@ -49,7 +49,12 @@ class ChatPage extends HookConsumerWidget {
     if (chat == null) {
       if (chatAsync.hasValue) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          GoRouter.of(context).pop();
+          final gr = GoRouter.of(context);
+          if (gr.canPop()) {
+            gr.pop();
+          } else {
+            context.goTyped(NamedRoute.chats);
+          }
         });
       }
       return const Center(child: CircularProgressIndicator());

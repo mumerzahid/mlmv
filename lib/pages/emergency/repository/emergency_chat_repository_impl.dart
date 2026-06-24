@@ -26,7 +26,12 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
 
     try {
       final participants = <Map<String, dynamic>>[
-        {'emergency_id': sessionId, 'user_id': ownerId, 'role': 'owner'},
+        {
+          'emergency_id': sessionId,
+          'user_id': ownerId,
+          'role': 'owner',
+          'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+        },
         ...supporterUserIds.map(
           (id) => {
             'emergency_id': sessionId,
@@ -45,17 +50,6 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
       final systemMessageBody =
           '$ownerDisplayName declared an emergency ($incidentType). '
           'This room is open for live coordination.';
-      debugLogFull(
-        '[EmergencyDeclare API] INSERT emergency_messages (system)',
-        {
-          'emergency_id': sessionId,
-          'sender_id': ownerId,
-          'sender_name': 'System',
-          'body': systemMessageBody,
-          'is_system': true,
-        },
-      );
-
       await sendSystemMessage(
         sessionId: sessionId,
         senderId: ownerId,
@@ -63,6 +57,43 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
       );
     } catch (e) {
       debugPrint('Error setting up emergency group room: $e');
+    }
+  }
+
+  @override
+  Future<void> addSupportersToRoom({
+    required String sessionId,
+    required String ownerId,
+    required List<String> supporterUserIds,
+    required String ownerDisplayName,
+  }) async {
+    final client = _client;
+    if (client == null || supporterUserIds.isEmpty) return;
+
+    try {
+      final participants = supporterUserIds.map(
+        (id) => {
+          'emergency_id': sessionId,
+          'user_id': id,
+          'role': 'supporter',
+        },
+      ).toList();
+
+      debugLogFull(
+        '[EmergencyDeclare API] ADD emergency_session_participants',
+        participants,
+      );
+      await client.from('emergency_session_participants').upsert(participants);
+
+      final systemMessageBody =
+          '$ownerDisplayName added support worker(s) to the coordination room.';
+      await sendSystemMessage(
+        sessionId: sessionId,
+        senderId: ownerId,
+        body: systemMessageBody,
+      );
+    } catch (e) {
+      debugPrint('Error adding supporters to emergency group room: $e');
     }
   }
 
@@ -79,13 +110,16 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
           .order('created_at', ascending: true);
 
       return (response as List<dynamic>)
-          .map((row) => EmergencyChatMessage.fromJson(row as Map<String, dynamic>))
+          .map((row) =>
+              EmergencyChatMessage.fromJson(row as Map<String, dynamic>))
           .toList();
     } catch (e) {
       debugPrint('Error fetching emergency messages: $e');
       return [];
     }
   }
+
+  static const _messagePollInterval = Duration(seconds: 4);
 
   @override
   Stream<List<EmergencyChatMessage>> watchMessages(String sessionId) {
@@ -95,17 +129,26 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
     }
 
     final controller = StreamController<List<EmergencyChatMessage>>();
+    Timer? pollTimer;
+    RealtimeChannel? channel;
 
     Future<void> refresh() async {
-      if (!controller.isClosed) {
+      if (controller.isClosed) return;
+      try {
         controller.add(await fetchMessages(sessionId));
+      } catch (e) {
+        debugPrint('[EmergencyChat] refresh failed: $e');
       }
     }
 
-    RealtimeChannel? channel;
+    Future<void> subscribeRealtime() async {
+      if (controller.isClosed) return;
 
-    Future<void> start() async {
-      await refresh();
+      if (channel != null) {
+        await client.removeChannel(channel!);
+        channel = null;
+      }
+
       channel = client
           .channel('emergency-chat-$sessionId')
           .onPostgresChanges(
@@ -119,12 +162,27 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
             ),
             callback: (_) => refresh(),
           )
-          .subscribe();
+          .subscribe((status, [error]) {
+        debugPrint(
+          '[EmergencyChat] realtime $sessionId status=$status error=$error',
+        );
+        if (status == RealtimeSubscribeStatus.channelError ||
+            status == RealtimeSubscribeStatus.timedOut) {
+          Future.delayed(const Duration(seconds: 2), subscribeRealtime);
+        }
+      });
+    }
+
+    Future<void> start() async {
+      await refresh();
+      await subscribeRealtime();
+      pollTimer = Timer.periodic(_messagePollInterval, (_) => refresh());
     }
 
     start();
 
     controller.onCancel = () async {
+      pollTimer?.cancel();
       if (channel != null) {
         await client.removeChannel(channel!);
       }
@@ -134,11 +192,135 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
   }
 
   @override
+  Future<List<EmergencyChatParticipant>> fetchParticipants(
+    String sessionId,
+  ) async {
+    final client = _client;
+    if (client == null) return [];
+
+    try {
+      final response = await client
+          .from('emergency_session_participants')
+          .select()
+          .eq('emergency_id', sessionId);
+
+      return (response as List<dynamic>)
+          .map(
+            (row) =>
+                EmergencyChatParticipant.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } catch (e) {
+      debugPrint('Error fetching emergency participants: $e');
+      return [];
+    }
+  }
+
+  static const _presencePollInterval = Duration(seconds: 15);
+
+  @override
+  Stream<List<EmergencyChatParticipant>> watchParticipants(String sessionId) {
+    final client = _client;
+    if (client == null) {
+      return Stream.value([]);
+    }
+
+    final controller = StreamController<List<EmergencyChatParticipant>>();
+    Timer? pollTimer;
+    RealtimeChannel? channel;
+
+    Future<void> refresh() async {
+      if (controller.isClosed) return;
+      try {
+        controller.add(await fetchParticipants(sessionId));
+      } catch (e) {
+        debugPrint('[EmergencyChat] participant refresh failed: $e');
+      }
+    }
+
+    Future<void> subscribeRealtime() async {
+      if (controller.isClosed) return;
+
+      if (channel != null) {
+        await client.removeChannel(channel!);
+        channel = null;
+      }
+
+      channel = client
+          .channel('emergency-presence-$sessionId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'emergency_session_participants',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'emergency_id',
+              value: sessionId,
+            ),
+            callback: (_) => refresh(),
+          )
+          .subscribe((status, [error]) {
+        debugPrint(
+          '[EmergencyChat] presence $sessionId status=$status error=$error',
+        );
+        if (status == RealtimeSubscribeStatus.channelError ||
+            status == RealtimeSubscribeStatus.timedOut) {
+          Future.delayed(const Duration(seconds: 2), subscribeRealtime);
+        }
+      });
+    }
+
+    Future<void> start() async {
+      await refresh();
+      await subscribeRealtime();
+      pollTimer = Timer.periodic(_presencePollInterval, (_) => refresh());
+    }
+
+    start();
+
+    controller.onCancel = () async {
+      pollTimer?.cancel();
+      if (channel != null) {
+        await client.removeChannel(channel!);
+      }
+    };
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> updatePresence({
+    required String sessionId,
+    required String userId,
+  }) async {
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      final response = await client
+          .from('emergency_session_participants')
+          .update({'last_seen_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('emergency_id', sessionId)
+          .eq('user_id', userId)
+          .select('user_id');
+      if ((response as List).isEmpty) {
+        debugPrint(
+          '[EmergencyChat] presence update matched no rows '
+          '(session=$sessionId user=$userId)',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error updating emergency presence: $e');
+    }
+  }
+
+  @override
   Future<bool> sendMessage({
     required String sessionId,
     required String senderId,
     required String senderName,
     required String body,
+    EmergencyChatMessageType messageType = EmergencyChatMessageType.text,
   }) async {
     final client = _client;
     if (client == null) return false;
@@ -150,7 +332,9 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
         'sender_name': senderName,
         'body': body,
         'is_system': false,
+        'message_type': messageType.toJson(),
       });
+      await updatePresence(sessionId: sessionId, userId: senderId);
       return true;
     } catch (e) {
       debugPrint('Error sending emergency chat message: $e');
@@ -174,10 +358,83 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
         'sender_name': 'System',
         'body': body,
         'is_system': true,
+        'message_type': EmergencyChatMessageType.text.toJson(),
       });
     } catch (e) {
       debugPrint('Error sending emergency system message: $e');
     }
+  }
+
+  static const _liveSessionPollInterval = Duration(seconds: 5);
+
+  @override
+  Stream<String?> watchLiveSessionAsParticipant(String userId) {
+    final client = _client;
+    if (client == null) {
+      return Stream.value(null);
+    }
+
+    final controller = StreamController<String?>();
+    Timer? pollTimer;
+    RealtimeChannel? channel;
+
+    Future<void> refresh() async {
+      if (controller.isClosed) return;
+      try {
+        controller.add(await fetchLiveSessionAsParticipant(userId));
+      } catch (e) {
+        debugPrint('[EmergencyChat] live session refresh failed: $e');
+      }
+    }
+
+    Future<void> subscribeRealtime() async {
+      if (controller.isClosed) return;
+
+      if (channel != null) {
+        await client.removeChannel(channel!);
+        channel = null;
+      }
+
+      channel = client
+          .channel('emergency-supporter-live-$userId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'emergency_session_participants',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: userId,
+            ),
+            callback: (_) => refresh(),
+          )
+          .subscribe((status, [error]) {
+        debugPrint(
+          '[EmergencyChat] supporter live $userId status=$status error=$error',
+        );
+        if (status == RealtimeSubscribeStatus.channelError ||
+            status == RealtimeSubscribeStatus.timedOut) {
+          Future.delayed(const Duration(seconds: 2), subscribeRealtime);
+        }
+      });
+    }
+
+    Future<void> start() async {
+      await refresh();
+      await subscribeRealtime();
+      pollTimer = Timer.periodic(_liveSessionPollInterval, (_) => refresh());
+    }
+
+    start();
+
+    controller.onCancel = () async {
+      pollTimer?.cancel();
+      if (channel != null) {
+        await client.removeChannel(channel!);
+      }
+    };
+
+    return controller.stream;
   }
 
   @override
@@ -204,6 +461,39 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
       return null;
     } catch (e) {
       debugPrint('Error fetching supporter live session: $e');
+      return null;
+    }
+  }
+
+  @override
+  Future<String?> fetchLatestSupporterSession(String userId) async {
+    final live = await fetchLiveSessionAsParticipant(userId);
+    if (live != null) return live;
+
+    final client = _client;
+    if (client == null) return null;
+
+    try {
+      final response = await client
+          .from('emergency_session_participants')
+          .select(
+              'emergency_id, joined_at, emergency_sessions(is_live, user_id)')
+          .eq('user_id', userId)
+          .eq('role', 'supporter')
+          .order('joined_at', ascending: false)
+          .limit(5);
+
+      for (final row in response as List<dynamic>) {
+        final session = row['emergency_sessions'] as Map<String, dynamic>?;
+        if (session == null) continue;
+        final ownerId = session['user_id'] as String?;
+        if (ownerId != userId) {
+          return row['emergency_id'] as String?;
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching latest supporter session: $e');
       return null;
     }
   }

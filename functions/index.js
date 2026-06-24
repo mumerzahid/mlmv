@@ -269,3 +269,70 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     return res.status(500).send('Internal Server Error');
   }
 });
+
+/**
+ * Notifies invited supporters to join an emergency live chat (FCM push).
+ */
+exports.notifyEmergencyChatInvites = functions.https.onRequest(async (req, res) => {
+  if (req.method !== 'POST') {
+    return res.status(405).send('Method Not Allowed');
+  }
+
+  try {
+    const { sessionId, ownerName, incidentType, supporterUserIds } = req.body;
+    if (!sessionId || !ownerName || !supporterUserIds?.length) {
+      return res.status(400).send('Missing required fields');
+    }
+
+    const supabaseUrl = getConfig('supabase.url');
+    const supabaseKey = getConfig('supabase.key');
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('Missing Supabase configuration');
+      return res.status(500).send('Configuration error');
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    const admin = require('firebase-admin');
+    if (!admin.apps.length) {
+      admin.initializeApp();
+    }
+
+    const { data: tokens, error } = await supabase
+      .from('user_push_tokens')
+      .select('token')
+      .in('user_id', supporterUserIds);
+
+    if (error) {
+      console.error('Error fetching push tokens:', error);
+      return res.status(500).send('Token lookup failed');
+    }
+
+    const registrationTokens = (tokens || [])
+      .map((row) => row.token)
+      .filter(Boolean);
+
+    if (registrationTokens.length === 0) {
+      return res.status(200).send('No push tokens registered');
+    }
+
+    const title = 'Emergency live chat';
+    const body = `${ownerName} declared an emergency (${incidentType || 'Emergency'}). Tap to join the live chat.`;
+
+    const response = await admin.messaging().sendEachForMulticast({
+      tokens: registrationTokens,
+      notification: { title, body },
+      data: {
+        type: 'emergency_chat',
+        session_id: sessionId,
+      },
+    });
+
+    console.log(
+      `Emergency chat invites for ${sessionId}: success=${response.successCount} failure=${response.failureCount}`,
+    );
+    return res.status(200).send('OK');
+  } catch (error) {
+    console.error('Error in notifyEmergencyChatInvites:', error);
+    return res.status(500).send('Internal Server Error');
+  }
+});

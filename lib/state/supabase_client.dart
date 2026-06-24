@@ -6,17 +6,21 @@ import 'package:peer_support_mlmv/util/env.dart';
 
 final supabaseClientProvider = FutureProvider<SupabaseClient>((ref) async {
   final userAuth = await ref.watch(UserAuthNotifierProvider.future);
+  final authNotifier = ref.read(UserAuthNotifierProvider.notifier);
 
-  final authToken = userAuth?.token;
-
-  debugPrint('🔐 Supabase - Auth token present: ${authToken != null}');
-  if (authToken != null) {
-    debugPrint('🔐 Supabase - Token length: ${authToken.length}');
+  debugPrint('🔐 Supabase - Auth token present: ${userAuth?.token != null}');
+  if (userAuth?.token != null) {
+    debugPrint('🔐 Supabase - Token length: ${userAuth!.token.length}');
   }
 
-  return SupabaseClient(
+  final client = SupabaseClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY,
-    accessToken: authToken != null ? () async => authToken : null,
+    accessToken: () async {
+      final auth = await authNotifier.readOrInvalidateIfExpired();
+      return auth?.token;
+    },
   );
+
+  return client;
 });
