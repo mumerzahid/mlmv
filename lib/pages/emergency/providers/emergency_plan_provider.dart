@@ -9,11 +9,12 @@ import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_r
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_repository_provider.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_contact_invite_service.dart';
 import 'package:peer_support_mlmv/pages/emergency/service/emergency_notification_service.dart';
-import 'package:peer_support_mlmv/pages/emergency/service/emergency_stream_invite_service.dart';
-import 'package:peer_support_mlmv/state/chat.dart';
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_live_chat_contacts.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/state/supabase_client.dart';
+import 'package:peer_support_mlmv/state/user.dart';
 import 'package:peer_support_mlmv/util/debug_log_full.dart';
 
 part 'emergency_plan_provider.freezed.dart';
@@ -46,7 +47,8 @@ class EmergencyPlanUIState with _$EmergencyPlanUIState {
     @Default('') String selectedIncident,
     @Default('Unknown') String currentLocationAddress,
     @Default(false) bool enableLiveChat,
-    @Default([]) List<String> selectedLiveChatSupporterIds,
+    @Default(false) bool liveChatIncludePlanContacts,
+    @Default(false) bool liveChatIncludeTemporaryContacts,
   }) = _EmergencyPlanUIState;
 }
 
@@ -136,10 +138,26 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     if (activeSession != null) {
       final chatRepo = ref.read(emergencyChatRepositoryProvider);
       final participants = await chatRepo.fetchParticipants(activeSession.sessionId);
-      final supporterIds = participants
-          .where((p) => p.role == 'supporter')
-          .map((p) => p.userId)
-          .toList();
+      final hasLiveChatRoom = participants.any((p) => p.role == 'owner');
+      final hasJoinedContacts = participants.any(
+        (p) => p.role == 'emergency_contact' || p.role == 'supporter',
+      );
+      var liveChatEnabled = hasLiveChatRoom || hasJoinedContacts;
+
+      // Do not wipe live-chat flags when History tab refreshes the same session
+      // right after declare — only the owner row exists until contacts join.
+      final isSameSession =
+          state.activeEmergencySessionId == activeSession.sessionId;
+      if (isSameSession && state.enableLiveChat) {
+        liveChatEnabled = true;
+      }
+
+      final includePlan = isSameSession && state.enableLiveChat
+          ? state.liveChatIncludePlanContacts
+          : liveChatEnabled && state.plan.contacts.isNotEmpty;
+      final includeTemporary = isSameSession && state.enableLiveChat
+          ? state.liveChatIncludeTemporaryContacts
+          : liveChatEnabled && activeSession.temporaryContacts.isNotEmpty;
 
       state = state.copyWith(
         activeEmergencySessionId: activeSession.sessionId,
@@ -153,8 +171,9 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         attachedMedia: activeSession.sessionPhotos,
         isEmergencyLive: true,
         historyEntries: activeSession.historyEntries,
-        enableLiveChat: supporterIds.isNotEmpty,
-        selectedLiveChatSupporterIds: supporterIds,
+        enableLiveChat: liveChatEnabled,
+        liveChatIncludePlanContacts: includePlan,
+        liveChatIncludeTemporaryContacts: includeTemporary,
       );
       if (activeSession.isTrackingEnabled) {
         final duration = activeSession.trackingDuration;
@@ -245,19 +264,62 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
   void toggleLiveChat({required bool value}) {
     state = state.copyWith(
       enableLiveChat: value,
-      selectedLiveChatSupporterIds:
-          value ? state.selectedLiveChatSupporterIds : [],
+      liveChatIncludePlanContacts:
+          value ? state.plan.contacts.isNotEmpty : false,
+      liveChatIncludeTemporaryContacts:
+          value ? state.temporaryContacts.isNotEmpty : false,
     );
   }
 
-  void toggleLiveChatSupporter({required String supporterId}) {
-    final selected = [...state.selectedLiveChatSupporterIds];
-    if (selected.contains(supporterId)) {
-      selected.remove(supporterId);
-    } else {
-      selected.add(supporterId);
+  void toggleLiveChatPlanContacts({required bool value}) {
+    state = state.copyWith(liveChatIncludePlanContacts: value);
+  }
+
+  void toggleLiveChatTemporaryContacts({required bool value}) {
+    state = state.copyWith(liveChatIncludeTemporaryContacts: value);
+  }
+
+  Future<String> _resolveOwnerDisplayName() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    String? accountName;
+    if (userId != null) {
+      try {
+        accountName =
+            (await ref.read(currentUserInfoNetworkProvider.future))?.name;
+      } catch (_) {}
+      if (accountName == null || accountName.trim().isEmpty) {
+        try {
+          accountName =
+              (await ref.read(publicUserProvider(userId).future)).name;
+        } catch (_) {}
+      }
     }
-    state = state.copyWith(selectedLiveChatSupporterIds: selected);
+    return resolveEmergencyOwnerDisplayName(
+      state,
+      accountDisplayName: accountName,
+    );
+  }
+
+  Future<String> _resolveOwnerDisplayNameForStorage() async {
+    final userId = await ref.read(currentUserIdProvider.future);
+    String? accountName;
+    if (userId != null) {
+      try {
+        accountName =
+            (await ref.read(currentUserInfoNetworkProvider.future))?.name;
+      } catch (_) {}
+      if (accountName == null || accountName.trim().isEmpty) {
+        try {
+          accountName =
+              (await ref.read(publicUserProvider(userId).future)).name;
+        } catch (_) {}
+      }
+    }
+    return resolveEmergencyOwnerDisplayNameForStorage(
+          state,
+          accountDisplayName: accountName,
+        ) ??
+        '';
   }
 
   void updateWhoAreYouWith({required String value}) {
@@ -273,8 +335,15 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
   }
 
   void addTemporaryContact({required EmergencyContact contact}) {
+    final includeInLiveChat = state.isEmergencyLive &&
+        state.enableLiveChat &&
+        contact.name.trim().isNotEmpty;
+
     state = state.copyWith(
       temporaryContacts: [...state.temporaryContacts, contact],
+      liveChatIncludeTemporaryContacts: includeInLiveChat
+          ? true
+          : state.liveChatIncludeTemporaryContacts,
     );
   }
 
@@ -353,6 +422,9 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       },
     });
 
+    final ownerName = await _resolveOwnerDisplayName();
+    final ownerNameForStorage = await _resolveOwnerDisplayNameForStorage();
+
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     final sessionId = await repo.startSession(
       userId.value,
@@ -365,6 +437,10 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       temporaryContacts: state.temporaryContacts,
       isTrackingEnabled: isTrackingEnabled,
       trackingDuration: trackingDuration,
+      ownerDisplayName: ownerNameForStorage,
+      liveChatInvitedContacts: state.enableLiveChat
+          ? liveChatInvitedContactsPayload(state)
+          : const [],
     );
 
     if (sessionId == null) {
@@ -376,39 +452,54 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       return false;
     }
 
+    var storedOwnerName = ownerNameForStorage;
+    if (storedOwnerName.isEmpty) {
+      final retry = await _resolveOwnerDisplayNameForStorage();
+      if (retry.isNotEmpty) {
+        storedOwnerName = retry;
+        await repo.updateOwnerDisplayName(sessionId, retry);
+      }
+    }
+    final liveChatOwnerName =
+        storedOwnerName.isNotEmpty ? storedOwnerName : ownerName;
+
     final notificationMessage = fullMessage ??
         "Who: ${state.whoAreYouWith}\nSituation: ${state.currentSituation}";
 
-    // Add a log with the SIMPLE string for Supabase
+    List<EmergencyContact>? liveChatContactsForNotify;
+    if (state.enableLiveChat && hasLiveChatContactSelection(state)) {
+      final userAuth = await ref.read(UserAuthNotifierProvider.future);
+      if (userAuth != null) {
+        liveChatContactsForNotify = selectedLiveChatContacts(state);
+        final liveChatResult = await setupEmergencyContactLiveChat(
+          ref: ref,
+          userAuth: userAuth,
+          sessionId: sessionId,
+          ownerId: userId.value,
+          ownerName: liveChatOwnerName,
+          incidentType: type,
+          contacts: liveChatContactsForNotify,
+          isNewRoom: true,
+        );
+        debugPrint(
+          '[EmergencyDeclare] Live chat ready; sample invite URL: '
+          '${liveChatContactsForNotify.isEmpty ? liveChatInviteWebUrl(sessionId) : liveChatInviteWebUrl(sessionId, contactName: liveChatContactsForNotify.first.name)} '
+          '(base: ${liveChatResult.inviteUrl})',
+        );
+      }
+    }
+
+    final includeLiveChatLink =
+        shouldIncludeLiveChatLinkInNotifications(state);
+
+    // Add a log with the SIMPLE string for Supabase (after room setup so
+    // webhook-triggered SMS can include the live chat link).
     await repo.addEmergencyUpdate(
       userId.value,
       sessionId,
       'STARTED',
       message: "Broadcasted emergency with complete plan",
     );
-
-    final ownerName =
-        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
-
-    if (state.enableLiveChat && state.selectedLiveChatSupporterIds.isNotEmpty) {
-      final chatRepo = ref.read(emergencyChatRepositoryProvider);
-      await chatRepo.setupGroupRoom(
-        sessionId: sessionId,
-        ownerId: userId.value,
-        supporterUserIds: state.selectedLiveChatSupporterIds,
-        ownerDisplayName: ownerName,
-        incidentType: type,
-      );
-      final streamClient = await ref.read(streamClientProvider.future);
-      await sendEmergencyLiveChatInviteViaStream(
-        client: streamClient,
-        sessionId: sessionId,
-        ownerId: userId.value,
-        supporterUserIds: state.selectedLiveChatSupporterIds,
-        ownerName: ownerName,
-        incidentType: type,
-      );
-    }
 
     // 2. Prepare any attached photos FIRST to get public URLs for the initial alert
     final List<String> imageUrls = [];
@@ -428,8 +519,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
 
     // 3. Trigger Notifications with the FULL message AND public image URLs
     final notificationPayload = {
-      'senderName':
-          state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      'senderName': ownerName,
       'incidentType': type,
       'logType': 'STARTED',
       'message':
@@ -448,18 +538,20 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     );
 
     await EmergencyNotificationService.sendEmergencyAlert(
-      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      senderName: ownerName,
       incidentType: type,
       logType: 'STARTED',
       message:
           "$notificationMessage${locationMessage != null ? "\n$locationMessage" : ""}",
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-      contacts: state.plan.contacts,
-      // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
+      contacts: emergencyAlertContacts(state),
       imageUrls: imageUrls,
       showTrackingUrl: isTrackingEnabled,
       sendSms: state.sendSms,
       sendEmail: state.sendEmail,
+      includeLiveChatLink: includeLiveChatLink,
+      liveChatSessionId: includeLiveChatLink ? sessionId : null,
+      liveChatContacts: liveChatContactsForNotify,
     );
 
     /// Added this portion for the history entries to be added when the emergency is started ||
@@ -525,8 +617,7 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
     final repo = ref.read(emergencyHistoryRepositoryProvider);
     await repo.markSessionSafe(userId.value, sessionId);
 
-    final ownerName =
-        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+    final ownerName = await _resolveOwnerDisplayName();
     await ref.read(emergencyChatRepositoryProvider).sendSystemMessage(
           sessionId: sessionId,
           senderId: userId.value,
@@ -562,7 +653,8 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       sendEmail: true,
       selectedIncident: '',
       enableLiveChat: false,
-      selectedLiveChatSupporterIds: [],
+      liveChatIncludePlanContacts: false,
+      liveChatIncludeTemporaryContacts: false,
     );
     Future.microtask(
       () => ref.read(locationTrackingProvider.notifier).resetForNewEmergency(),
@@ -602,18 +694,28 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
         message: message, image: image);
 
     // Trigger Notifications (Temporary solution until Firebase billing is enabled)
+    final includeLiveChatLink =
+        shouldIncludeLiveChatLinkInNotifications(state);
+    final liveChatContactsForNotify =
+        includeLiveChatLink ? selectedLiveChatContacts(state) : null;
+
+    final ownerName = await _resolveOwnerDisplayName();
+
     await EmergencyNotificationService.sendEmergencyAlert(
-      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      senderName: ownerName,
       incidentType:
           state.selectedIncident.isEmpty ? "Unknown" : state.selectedIncident,
       logType: 'UPDATE',
       message: message ?? (image != null ? "Shared a photo" : null),
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-      contacts: state.plan.contacts,
+      contacts: emergencyAlertContacts(state),
       imageUrls: publicUrl != null ? [publicUrl] : null,
       showTrackingUrl: isTrackingEnabled,
       sendSms: state.sendSms,
       sendEmail: state.sendEmail,
+      includeLiveChatLink: includeLiveChatLink,
+      liveChatSessionId: includeLiveChatLink ? sessionId : null,
+      liveChatContacts: liveChatContactsForNotify,
     );
 
     final currentIncidentType = state.selectedIncident;
@@ -650,7 +752,22 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       message: "Manual broadcast with latest situation/context",
     );
 
-    // Update the session alert preferences (SMS and Email) in the database
+    // Same emergency session — only append newly selected live-chat members.
+    final previouslyInvited =
+        await repo.fetchLiveChatInvitedContacts(sessionId);
+    final allLiveChatContacts = selectedLiveChatContacts(state);
+    final newLiveChatContacts = newlyAddedLiveChatContacts(
+      current: allLiveChatContacts,
+      previouslyInvited: previouslyInvited,
+    );
+    final invitedPayload = state.enableLiveChat
+        ? mergeStoredLiveChatInvitedContacts(
+            previouslyInvited: previouslyInvited,
+            currentSelection: liveChatInvitedContactsPayload(state),
+            additionalContacts: newLiveChatContacts,
+          )
+        : previouslyInvited;
+
     await repo.updateActiveSessionDetails(
       sessionId,
       sendSms: state.sendSms,
@@ -661,61 +778,48 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       temporaryContacts: state.temporaryContacts,
       isTrackingEnabled: isTrackingEnabled,
       trackingDuration: trackingDuration,
+      liveChatInvitedContacts: invitedPayload,
     );
 
-    final ownerName =
-        state.plan.fullName.isEmpty ? 'A user' : state.plan.fullName;
+    final ownerName = await _resolveOwnerDisplayName();
 
-    if (state.enableLiveChat &&
-        state.selectedLiveChatSupporterIds.isNotEmpty) {
-      final chatRepo = ref.read(emergencyChatRepositoryProvider);
-      final existingParticipants = await chatRepo.fetchParticipants(sessionId);
+    String? liveChatSessionIdForNotify;
+    List<EmergencyContact>? liveChatContactsForNotify;
+    if (state.enableLiveChat && hasLiveChatContactSelection(state)) {
+      final userAuth = await ref.read(UserAuthNotifierProvider.future);
+      if (userAuth != null) {
+        final chatRepo = ref.read(emergencyChatRepositoryProvider);
+        final existingParticipants = await chatRepo.fetchParticipants(sessionId);
+        final isNewRoom = existingParticipants.isEmpty ||
+            existingParticipants.every((p) => p.role == 'owner');
 
-      if (existingParticipants.isEmpty) {
-        // Case 1: Room was never set up because emergency was started without supporters.
-        // Set up the room and invite all currently selected supporters.
-        await chatRepo.setupGroupRoom(
-          sessionId: sessionId,
-          ownerId: userId.value,
-          supporterUserIds: state.selectedLiveChatSupporterIds,
-          ownerDisplayName: ownerName,
-          incidentType: type,
-        );
-        final streamClient = await ref.read(streamClientProvider.future);
-        await sendEmergencyLiveChatInviteViaStream(
-          client: streamClient,
-          sessionId: sessionId,
-          ownerId: userId.value,
-          supporterUserIds: state.selectedLiveChatSupporterIds,
-          ownerName: ownerName,
-          incidentType: type,
-        );
-      } else {
-        // Case 2: Room already exists. Compare and add/notify only newly selected supporters.
-        final existingIds = existingParticipants.map((p) => p.userId).toSet();
-        final newSupporterIds = state.selectedLiveChatSupporterIds
-            .where((id) => !existingIds.contains(id))
-            .toList();
+        // First time enabling chat on an update → invite everyone once.
+        // Later updates → only invite newly added members; prior links stay valid.
+        final contactsToInvite =
+            isNewRoom ? allLiveChatContacts : newLiveChatContacts;
 
-        if (newSupporterIds.isNotEmpty) {
-          await chatRepo.addSupportersToRoom(
+        if (contactsToInvite.isNotEmpty || isNewRoom) {
+          await setupEmergencyContactLiveChat(
+            ref: ref,
+            userAuth: userAuth,
             sessionId: sessionId,
             ownerId: userId.value,
-            supporterUserIds: newSupporterIds,
-            ownerDisplayName: ownerName,
-          );
-          final streamClient = await ref.read(streamClientProvider.future);
-          await sendEmergencyLiveChatInviteViaStream(
-            client: streamClient,
-            sessionId: sessionId,
-            ownerId: userId.value,
-            supporterUserIds: newSupporterIds, // Invite/notify ONLY the new supporter(s)
             ownerName: ownerName,
             incidentType: type,
+            contacts: contactsToInvite,
+            isNewRoom: isNewRoom,
           );
+        }
+
+        if (contactsToInvite.isNotEmpty) {
+          liveChatSessionIdForNotify = sessionId;
+          liveChatContactsForNotify = contactsToInvite;
         }
       }
     }
+
+    final includeLiveChatLink = liveChatContactsForNotify != null &&
+        liveChatContactsForNotify.isNotEmpty;
 
     // 2. Prepare any attached photos FIRST to get public URLs
     final List<String> imageUrls = [];
@@ -733,19 +837,22 @@ class EmergencyPlanState extends Notifier<EmergencyPlanUIState> {
       }
     }
 
-    // 3. Trigger Notifications with the FULL message AND public image URLs
+    // 3. Trigger Notifications with the FULL message AND public image URLs.
+    // Previous members still get the update; only new members get a chat link.
     await EmergencyNotificationService.sendEmergencyAlert(
-      senderName: state.plan.fullName.isEmpty ? "A user" : state.plan.fullName,
+      senderName: ownerName,
       incidentType: type,
       logType: 'UPDATE',
       message: fullMessage,
       trackingUrl: "https://peer-support-mlmv.web.app/track.html?id=$sessionId",
-      contacts: state.plan.contacts,
-      // contacts: [...state.plan.contacts, ...state.temporaryContacts], /// Added but nor enable due to confirmation
+      contacts: emergencyAlertContacts(state),
       imageUrls: imageUrls,
       showTrackingUrl: isTrackingEnabled,
       sendSms: state.sendSms,
       sendEmail: state.sendEmail,
+      includeLiveChatLink: includeLiveChatLink,
+      liveChatSessionId: liveChatSessionIdForNotify,
+      liveChatContacts: liveChatContactsForNotify,
     );
 
     // 4. Update local history entries for immediate feedback

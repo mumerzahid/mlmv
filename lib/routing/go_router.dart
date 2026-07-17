@@ -15,7 +15,9 @@ import 'package:peer_support_mlmv/pages/admin/admin_console.dart';
 import 'package:peer_support_mlmv/pages/profile/edit_profile.dart';
 import 'package:peer_support_mlmv/pages/profile/view_profile.dart';
 import 'package:peer_support_mlmv/pages/emergency/emergency_module_dashboard.dart';
+import 'package:peer_support_mlmv/pages/emergency/emergency_guest_chat_page.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/declare_emergency_view.dart';
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_guest_invite_token.dart';
 import 'package:peer_support_mlmv/widgets/DefaultScaffold.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -93,6 +95,7 @@ enum NamedRoute {
   chatInfo('info'),
   emergency('emergency'),
   declare_emergency('declare_emergency'),
+  emergency_guest('emergency_guest'),
   initializing_chat('start_chat');
 
   final String name;
@@ -120,6 +123,41 @@ final router = GoRouter(
     SentryNavigatorObserver(),
   ],
   routes: [
+    // Standalone guest chat — no DefaultScaffold / no Auth0.
+    GoRoute(
+      path: '/emergency/guest',
+      name: NamedRoute.emergency_guest.name,
+      builder: (context, state) {
+        // Prefer GoRouter query, fall back to browser Uri.base (web cold start).
+        final invite = resolveGuestInviteFromUris([
+          state.uri,
+          Uri.base,
+        ]);
+        return EmergencyGuestChatPage(
+          sessionId: invite?.sessionId ?? '',
+          prefillName: invite?.name,
+        );
+      },
+    ),
+    // Legacy invite path → guest chat (re-pack as opaque token when possible).
+    GoRoute(
+      path: '/emergency/join',
+      redirect: (context, state) {
+        final invite = resolveGuestInviteFromUris([
+          state.uri,
+          Uri.base,
+        ]);
+        if (invite == null) return '/emergency/guest';
+        final token = encodeGuestInviteToken(
+          sessionId: invite.sessionId,
+          name: invite.name,
+        );
+        return Uri(
+          path: '/emergency/guest',
+          queryParameters: {'invite': token},
+        ).toString();
+      },
+    ),
     NamedRoute.home.build(
       path: '/',
       builder: (context, state) => const DiscoverPage(),
@@ -227,7 +265,6 @@ final router = GoRouter(
             ),
           ],
         ),
-
       ],
     ),
   ],

@@ -15,6 +15,40 @@ const getConfig = (path) => {
   return val || process.env[parts.join('_').toUpperCase()];
 };
 
+const getAppWebOrigin = () => {
+  const origin =
+    getConfig('app.web_origin') ||
+    process.env.APP_WEB_ORIGIN ||
+    'https://app.mylifemyvoice.org.nz';
+  return origin.replace(/\/+$/, '');
+};
+
+const liveChatInviteJoinUrl = (sessionId, contactName) => {
+  const base = `${getAppWebOrigin()}/emergency/guest`;
+  const token = encodeGuestInviteToken(sessionId, contactName);
+  return `${base}?invite=${encodeURIComponent(token)}`;
+};
+
+/** Opaque invite token — must match Flutter emergency_guest_invite_token.dart */
+const GUEST_INVITE_KEY = 'mlmv-guest-invite-v1';
+
+function xorBytes(bytes) {
+  const key = Buffer.from(GUEST_INVITE_KEY, 'utf8');
+  const out = Buffer.alloc(bytes.length);
+  for (let i = 0; i < bytes.length; i += 1) {
+    out[i] = bytes[i] ^ key[i % key.length];
+  }
+  return out;
+}
+
+function encodeGuestInviteToken(sessionId, contactName) {
+  const payload = { s: String(sessionId).trim() };
+  const name = contactName && String(contactName).trim();
+  if (name) payload.n = name;
+  const jsonBytes = Buffer.from(JSON.stringify(payload), 'utf8');
+  return xorBytes(jsonBytes).toString('hex');
+}
+
 // Initialize SendGrid
 const sgKey = getConfig('sendgrid.key');
 if (sgKey) {
@@ -188,8 +222,15 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     const sendEmail = session?.send_email !== false;
     const senderName = plan.full_name || 'A user';
 
-    // 3. Prepare Notification Content
-    const trackingUrl = `https://${process.env.GCLOUD_PROJECT}.web.app/track.html?id=${emergency_id}`;
+    const trackingUrl = `https://peer-support-mlmv.web.app/track.html?id=${emergency_id}`;
+
+    // Include shared live chat link when a chat room exists for this session.
+    const { data: chatParticipants } = await supabase
+      .from('emergency_session_participants')
+      .select('id')
+      .eq('emergency_id', emergency_id)
+      .limit(1);
+    const hasLiveChat = Array.isArray(chatParticipants) && chatParticipants.length > 0;
     
     let alertText = `EMERGENCY ALERT from ${senderName}!\nType: ${incidentType}\nStatus: ${log_type}`;
     if (message) alertText += `\nUpdate: ${message}`;
@@ -200,23 +241,36 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     // 4. Send Notifications
     const notificationPromises = [];
 
+    // TODO: Re-enable Twilio SMS sending when ready.
     // Twilio Config
-    const twilioSid = getConfig('twilio.sid');
-    const twilioToken = getConfig('twilio.token');
-    const twilioFrom = getConfig('twilio.from');
-    const twilioClient = (twilioSid && twilioToken) ? twilio(twilioSid, twilioToken) : null;
+    // const twilioSid = getConfig('twilio.sid');
+    // const twilioToken = getConfig('twilio.token');
+    // const twilioFrom = getConfig('twilio.from');
+    // const twilioClient = (twilioSid && twilioToken) ? twilio(twilioSid, twilioToken) : null;
 
     for (const contact of contacts) {
+      const liveChatUrl = hasLiveChat
+        ? liveChatInviteJoinUrl(emergency_id, contact.name)
+        : null;
+
+      // TODO: Re-enable Twilio SMS sending when ready.
       // Send SMS
-      if (sendSms && twilioClient && contact.phone) {
-        notificationPromises.push(
-          twilioClient.messages.create({
-            body: alertText,
-            from: twilioFrom,
-            to: contact.phone
-          }).catch(err => console.error(`SMS failed for ${contact.phone}:`, err))
-        );
-      }
+      // if (sendSms && twilioClient && contact.phone) {
+      //   let smsBody = `Hi ${contact.name || 'there'},\nEMERGENCY ALERT from ${senderName}!\nIncident: ${incidentType}`;
+      //   if (message) smsBody += `\nUpdate: ${message}`;
+      //   smsBody += `\n\nTRACK LIVE: ${trackingUrl}`;
+      //   if (liveChatUrl) {
+      //     smsBody += `\n\nJOIN LIVE CHAT: ${liveChatUrl}`;
+      //   }
+      //   notificationPromises.push(
+      //     twilioClient.messages.create({
+      //       body: smsBody,
+      //       from: twilioFrom,
+      //       to: contact.phone
+      //     }).catch(err => console.error(`SMS failed for ${contact.phone}:`, err))
+      //   );
+      // }
+      console.log(`SMS disabled temporarily (Twilio send commented out) for ${contact.phone || contact.name}`);
 
       // Send Email
       const sgFrom = getConfig('sendgrid.from');
@@ -225,10 +279,13 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
           to: contact.email,
           from: sgFrom,
           subject: `EMERGENCY ALERT: ${senderName} - ${incidentType}`,
-          text: alertText,
+          text: liveChatUrl
+            ? `Hi ${contact.name || 'there'},\n${alertText}\n\nJOIN LIVE CHAT: ${liveChatUrl}`
+            : `Hi ${contact.name || 'there'},\n${alertText}`,
           html: `
             <div style="font-family: sans-serif; padding: 20px; border: 2px solid red; border-radius: 10px; max-width: 600px;">
               <h2 style="color: red; margin-top: 0;">EMERGENCY ALERT</h2>
+              <p>Hi ${contact.name || 'there'},</p>
               <p><strong>Sender:</strong> ${senderName}</p>
               <p><strong>Incident:</strong> ${incidentType}</p>
               <p><strong>Status:</strong> ${log_type}</p>
@@ -239,6 +296,14 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
                   VIEW LIVE TRACKING & MAP
                 </a>
               </div>
+
+              ${liveChatUrl ? `
+              <div style="margin: 25px 0;">
+                <a href="${liveChatUrl}" style="background-color: #1a237e; color: white; padding: 15px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                  JOIN LIVE CHAT
+                </a>
+              </div>
+              ` : ''}
 
               ${imageUrl ? `
                 <p><strong>Photos:</strong></p>

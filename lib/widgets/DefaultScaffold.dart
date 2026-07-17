@@ -89,11 +89,22 @@ class DefaultScaffold extends HookConsumerWidget {
     final cfg = router.configuration;
     final del = router.routerDelegate;
 
+    // LEGACY (login invite flow): restricted nav for emergency_contact_only users.
+    // final isEmergencyContactOnly =
+    //     ref.watch(hasEmergencyContactOnlyAccessProvider).valueOrNull ?? false;
+    // final visibleNavigation = isEmergencyContactOnly
+    //     ? [NavigationItem.Emergency, NavigationItem.MyProfile]
+    //     : NavigationItem.values;
+    // if (isEmergencyContactOnly &&
+    //     !isAllowedRouteForEmergencyInviteContact(location)) { ... }
+
+    const visibleNavigation = NavigationItem.values;
+
     final location = del.currentConfiguration.fullPath;
 
     debugPrint("LOCATION: $location");
 
-    final selectedNavigation = NavigationItem.values
+    final selectedNavigation = visibleNavigation
         .sortBy(
           Order.by(
             (e) =>
@@ -105,10 +116,10 @@ class DefaultScaffold extends HookConsumerWidget {
         .lastOrNull;
 
     final selectedNavigationIndex =
-        selectedNavigation?.call(NavigationItem.values.indexOf);
+        selectedNavigation?.call(visibleNavigation.indexOf);
 
     // Only show fab on top-level routes; hide on declare emergency where it overlaps controls.
-    final showFab = NavigationItem.values.any(
+    final showFab = visibleNavigation.any(
           (item) => router.namedLocation(item.route.name) == location,
         ) &&
         !location.contains('/declare');
@@ -119,7 +130,7 @@ class DefaultScaffold extends HookConsumerWidget {
         MediaQuery.sizeOf(context).width > AppTheme.maxContentWidth + railWidth;
 
     onNavIndexSelected(int value) {
-      final item = NavigationItem.values[value];
+      final item = visibleNavigation[value];
       if (item == NavigationItem.Emergency) {
         ref.read(emergencyTabIndexProvider.notifier).state = 0;
       }
@@ -141,7 +152,7 @@ class DefaultScaffold extends HookConsumerWidget {
           groupAlignment: -0.9,
           minWidth: railWidth,
           labelType: NavigationRailLabelType.all,
-          destinations: NavigationItem.values
+          destinations: visibleNavigation
               .map(
                 (e) => NavigationRailDestination(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -213,7 +224,7 @@ class DefaultScaffold extends HookConsumerWidget {
                   child: NavigationBar(
                     onDestinationSelected: onNavIndexSelected,
                     selectedIndex: selectedNavigationIndex ?? -1,
-                    destinations: NavigationItem.values
+                    destinations: visibleNavigation
                         .map(
                           (e) => NavigationDestination(
                             icon: Icon(e.inactiveIcon),

@@ -4,11 +4,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:peer_support_mlmv/model/user.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/emergency_chat_message.dart';
+import 'package:peer_support_mlmv/pages/emergency/model/emergency_contact.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/location_provider.dart';
 import 'package:peer_support_mlmv/pages/profile/user_avatar.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/user.dart';
+import 'package:peer_support_mlmv/util/mock_data.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -22,6 +24,8 @@ class EmergencyLiveChatSection extends HookConsumerWidget {
     required this.sessionId,
     this.readOnly = false,
     this.showLocationButton = false,
+    this.planContacts = const [],
+    this.temporaryContacts = const [],
   });
 
   final String sessionId;
@@ -29,6 +33,12 @@ class EmergencyLiveChatSection extends HookConsumerWidget {
 
   /// Only the emergency declarer (session owner) can share location in chat.
   final bool showLocationButton;
+
+  /// Plan contacts originally invited when the emergency was declared.
+  final List<EmergencyContact> planContacts;
+
+  /// Temporary contacts originally invited when the emergency was declared.
+  final List<EmergencyContact> temporaryContacts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,26 +49,6 @@ class EmergencyLiveChatSection extends HookConsumerWidget {
     final textController = useTextEditingController();
     final isSending = useState(false);
     final isSharingLocation = useState(false);
-    final presenceTick = useState(0);
-
-    useEffect(() {
-      if (readOnly) return null;
-
-      Future.microtask(
-        () => pingEmergencyChatPresence(ref, sessionId: sessionId),
-      );
-      final timer =
-          Stream<void>.periodic(const Duration(seconds: 30)).listen(
-        (_) {
-          pingEmergencyChatPresence(ref, sessionId: sessionId);
-          presenceTick.value++;
-        },
-      );
-      return timer.cancel;
-    }, [
-      sessionId,
-      readOnly,
-    ]);
 
     Future<void> onSend() async {
       final text = textController.text.trim();
@@ -152,8 +142,9 @@ class EmergencyLiveChatSection extends HookConsumerWidget {
             error: (_, __) => const SizedBox(height: 56),
             data: (participants) => _ChatHeader(
               participants: participants,
+              planContacts: planContacts,
+              temporaryContacts: temporaryContacts,
               currentUserId: currentUserId?.value,
-              presenceTick: presenceTick.value,
             ),
           ),
           Divider(height: 1, color: borderColor),
@@ -222,16 +213,29 @@ class EmergencyLiveChatSection extends HookConsumerWidget {
 class _ChatHeader extends ConsumerWidget {
   const _ChatHeader({
     required this.participants,
+    required this.planContacts,
+    required this.temporaryContacts,
     required this.currentUserId,
-    required this.presenceTick,
   });
 
   final List<EmergencyChatParticipant> participants;
+  final List<EmergencyContact> planContacts;
+  final List<EmergencyContact> temporaryContacts;
   final String? currentUserId;
-  final int presenceTick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentUserName = currentUserId != null
+        ? ref.watch(publicUserProvider(UserId(currentUserId!))).valueOrNull?.name
+        : null;
+    final members = _buildLiveChatMembers(
+      participants: participants,
+      planContacts: planContacts,
+      temporaryContacts: temporaryContacts,
+      currentUserId: currentUserId,
+      currentUserDisplayName: currentUserName,
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: LayoutBuilder(
@@ -244,32 +248,33 @@ class _ChatHeader extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: _AvatarStack(
-                    participants: participants,
-                    presenceTick: presenceTick,
+                    members: members,
+                    planContacts: planContacts,
+                    temporaryContacts: temporaryContacts,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton(
-  onPressed: participants.isEmpty
-      ? null
-      : () => _showMembersSheet(context, ref, participants),
-  style: OutlinedButton.styleFrom(
-    padding: EdgeInsets.symmetric(
-      horizontal: compactHeader ? 10 : 12,
-      vertical: 8,
-    ),
-    visualDensity: VisualDensity.compact,
-    minimumSize: const Size(40, 36),
-  ),
-  child: Center(
-    child: Icon(
-      Icons.people_outline,
-      size: 18,
-    ),
-  ),
-),
-  ],
+                onPressed: members.isEmpty
+                    ? null
+                    : () => _showMembersSheet(context, ref, members),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compactHeader ? 10 : 12,
+                    vertical: 8,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(40, 36),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.people_outline,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -279,113 +284,375 @@ class _ChatHeader extends ConsumerWidget {
   void _showMembersSheet(
     BuildContext context,
     WidgetRef ref,
-    List<EmergencyChatParticipant> participants,
+    List<_LiveChatMember> members,
   ) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Group members',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              ...participants.map((participant) {
-                final userId = UserId(participant.userId);
-                final nameAsync = ref.watch(publicUserProvider(userId));
-                final name = participant.userId == currentUserId
-                    ? 'You'
-                    : (nameAsync.valueOrNull?.name ?? 'Participant');
-                final roleLabel =
-                    participant.role == 'owner' ? 'Emergency declarer' : 'Supporter';
+      isScrollControlled: true,
+      builder: (context) {
+        final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.75;
 
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      UserAvatar(userId: userId, size: 40),
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: participant.isOnline
-                                ? Colors.green
-                                : Colors.grey,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Theme.of(context).colorScheme.surface,
-                              width: 1.5,
-                            ),
-                          ),
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxSheetHeight),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Group members',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ],
                   ),
-                  title: Text(name),
-                  subtitle: Text(roleLabel),
-                );
-              }),
-            ],
+                  const SizedBox(height: 12),
+                  ...members.map((member) {
+                    final resolvedName = member.userId != null
+                        ? ref
+                            .watch(
+                              publicUserProvider(UserId(member.userId!)),
+                            )
+                            .valueOrNull
+                            ?.name
+                        : null;
+                    final avatarName = (member.fallbackName ??
+                            resolvedName ??
+                            'Participant')
+                        .trim();
+                    final name = member.isCurrentUser ? 'You' : avatarName;
+                    final roleLabel = member.displayRoleLabel;
+
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: _MemberAvatar(
+                        member: member,
+                        size: 44,
+                        displayName:
+                            avatarName.isNotEmpty ? avatarName : name,
+                        elevated: true,
+                      ),
+                      title: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        roleLabel,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _AvatarStack extends ConsumerWidget {
-  const _AvatarStack({
-    required this.participants,
-    required this.presenceTick,
+enum _LiveChatContactKind { plan, temporary }
+
+class _LiveChatMember {
+  const _LiveChatMember({
+    this.userId,
+    this.fallbackName,
+    this.participantRole,
+    this.inviteKind,
+    this.isCurrentUser = false,
   });
 
-  final List<EmergencyChatParticipant> participants;
-  final int presenceTick;
+  final String? userId;
+  final String? fallbackName;
+  final String? participantRole;
+  final _LiveChatContactKind? inviteKind;
+  final bool isCurrentUser;
 
-  static const _avatarSize = 34.0;
-  static const _spacing = 6.0;
-  static const _maxVisible = 4;
+  String get displayRoleLabel {
+    if (participantRole == 'owner') return 'Emergency Declarer';
+    return 'Participant';
+  }
+}
+
+String _normalizeLiveChatMemberName(String? name) {
+  final normalized = name?.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  if (normalized == null || normalized.isEmpty) return '';
+  return normalized;
+}
+
+String _contactInitials(String name) {
+  final parts =
+      name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty);
+  final words = parts.toList();
+  if (words.isEmpty) return '?';
+  if (words.length == 1) {
+    final word = words.first;
+    return word.substring(0, word.length >= 2 ? 2 : 1).toUpperCase();
+  }
+  return '${words.first[0]}${words.last[0]}'.toUpperCase();
+}
+
+Color _contactAvatarColor(String seed, Brightness brightness) =>
+    randomColor(seed.hashCode, brightness: brightness);
+
+/// Member list = emergency declarer + original invited contacts only.
+/// Does not include people who joined later through the invite link.
+List<_LiveChatMember> _buildLiveChatMembers({
+  required List<EmergencyChatParticipant> participants,
+  required List<EmergencyContact> planContacts,
+  required List<EmergencyContact> temporaryContacts,
+  required String? currentUserId,
+  String? currentUserDisplayName,
+}) {
+  final members = <_LiveChatMember>[];
+
+  EmergencyChatParticipant? owner;
+  for (final participant in participants) {
+    if (participant.role == 'owner') {
+      owner = participant;
+      break;
+    }
+  }
+
+  if (owner != null) {
+    members.add(
+      _LiveChatMember(
+        userId: owner.userId,
+        participantRole: 'owner',
+        isCurrentUser: owner.userId == currentUserId,
+      ),
+    );
+  }
+
+  final ownerNameKey = _normalizeLiveChatMemberName(
+    members.isNotEmpty ? members.first.fallbackName : null,
+  );
+  final currentNameKey = _normalizeLiveChatMemberName(currentUserDisplayName);
+  final isCurrentUserInvitee = currentUserId != null &&
+      owner?.userId != currentUserId &&
+      currentNameKey.isNotEmpty;
+  final seenInviteeNames = <String>{};
+
+  void addInvitee(EmergencyContact contact, _LiveChatContactKind kind) {
+    final name = contact.name.trim();
+    if (name.isEmpty) return;
+    final nameKey = _normalizeLiveChatMemberName(name);
+    if (nameKey.isEmpty || !seenInviteeNames.add(nameKey)) return;
+    if (ownerNameKey.isNotEmpty && nameKey == ownerNameKey) return;
+
+    members.add(
+      _LiveChatMember(
+        fallbackName: name,
+        inviteKind: kind,
+        isCurrentUser: isCurrentUserInvitee && currentNameKey == nameKey,
+      ),
+    );
+  }
+
+  for (final contact in planContacts) {
+    addInvitee(contact, _LiveChatContactKind.plan);
+  }
+  for (final contact in temporaryContacts) {
+    addInvitee(contact, _LiveChatContactKind.temporary);
+  }
+
+  members.sort((a, b) {
+    if (a.participantRole == 'owner') return -1;
+    if (b.participantRole == 'owner') return 1;
+    if (a.isCurrentUser) return -1;
+    if (b.isCurrentUser) return 1;
+    final aName = a.fallbackName ?? a.userId ?? '';
+    final bName = b.fallbackName ?? b.userId ?? '';
+    return aName.toLowerCase().compareTo(bName.toLowerCase());
+  });
+
+  return members;
+}
+
+class _AvatarStack extends ConsumerWidget {
+  const _AvatarStack({
+    required this.members,
+    required this.planContacts,
+    required this.temporaryContacts,
+  });
+
+  final List<_LiveChatMember> members;
+  final List<EmergencyContact> planContacts;
+  final List<EmergencyContact> temporaryContacts;
+
+  static const _avatarSize = 32.0;
+  static const _overlap = 11.0;
+  static const _maxVisible = 8;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (participants.isEmpty) {
+    if (members.isEmpty) {
       return Text(
         'No members yet',
         style: Theme.of(context).textTheme.bodySmall,
       );
     }
 
-    final visible = participants.take(_maxVisible).toList();
-    final overflow = participants.length - visible.length;
+    final visible = members.take(_maxVisible).toList();
+    final overflow = members.length - visible.length;
+    final ringColor = Theme.of(context).colorScheme.surface;
+    final step = _avatarSize - _overlap;
+    final avatarCount = visible.length + (overflow > 0 ? 1 : 0);
+    final stackWidth = _avatarSize + (avatarCount - 1) * step;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < visible.length; i++) ...[
-          if (i > 0) const SizedBox(width: _spacing),
-          _StackedAvatar(
-            key: ValueKey('${visible[i].userId}-$presenceTick'),
-            participant: visible[i],
-            size: _avatarSize,
-          ),
+    return SizedBox(
+      height: _avatarSize,
+      width: stackWidth,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < visible.length; i++)
+            Positioned(
+              left: i * step,
+              child: _MemberAvatar(
+                key: ValueKey(
+                  visible[i].userId ??
+                      visible[i].fallbackName ??
+                      'member-$i',
+                ),
+                member: visible[i],
+                size: _avatarSize,
+                displayName: _memberDisplayName(
+                  ref,
+                  visible[i],
+                  planContacts: planContacts,
+                  temporaryContacts: temporaryContacts,
+                ),
+                ringColor: ringColor,
+              ),
+            ),
+          if (overflow > 0)
+            Positioned(
+              left: visible.length * step,
+              child: _OverflowAvatar(
+                count: overflow,
+                size: _avatarSize,
+                ringColor: ringColor,
+              ),
+            ),
         ],
-        if (overflow > 0) ...[
-          const SizedBox(width: _spacing),
-          _OverflowAvatar(count: overflow, size: _avatarSize),
-        ],
-      ],
+      ),
+    );
+  }
+}
+
+String _memberDisplayName(
+  WidgetRef ref,
+  _LiveChatMember member, {
+  required List<EmergencyContact> planContacts,
+  required List<EmergencyContact> temporaryContacts,
+}) {
+  if (member.fallbackName != null && member.fallbackName!.trim().isNotEmpty) {
+    return member.fallbackName!.trim();
+  }
+  if (member.userId != null) {
+    return ref
+            .watch(publicUserProvider(UserId(member.userId!)))
+            .valueOrNull
+            ?.name
+            .trim() ??
+        'Member';
+  }
+  return 'Member';
+}
+
+class _MemberAvatar extends ConsumerWidget {
+  const _MemberAvatar({
+    super.key,
+    required this.member,
+    required this.size,
+    required this.displayName,
+    this.ringColor,
+    this.elevated = false,
+  });
+
+  final _LiveChatMember member;
+  final double size;
+  final String displayName;
+  final Color? ringColor;
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userId = member.userId;
+    final avatar = userId != null
+        ? UserAvatar(userId: UserId(userId), size: size)
+        : _ContactInitialAvatar(
+            name: displayName,
+            size: size,
+            elevated: elevated,
+          );
+
+    if (ringColor == null) return avatar;
+
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ringColor!, width: 2),
+      ),
+      child: avatar,
+    );
+  }
+}
+
+class _ContactInitialAvatar extends StatelessWidget {
+  const _ContactInitialAvatar({
+    required this.name,
+    required this.size,
+    this.elevated = false,
+  });
+
+  final String name;
+  final double size;
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final background = _contactAvatarColor(name, brightness);
+    final initials = _contactInitials(name);
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            background,
+            Color.lerp(background, Colors.black, 0.12) ?? background,
+          ],
+        ),
+        boxShadow: elevated
+            ? [
+                BoxShadow(
+                  color: background.withValues(alpha: 0.35),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        initials,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: size * 0.38,
+          letterSpacing: -0.4,
+          height: 1,
+        ),
+      ),
     );
   }
 }
@@ -394,88 +661,44 @@ class _OverflowAvatar extends StatelessWidget {
   const _OverflowAvatar({
     required this.count,
     required this.size,
+    required this.ringColor,
   });
 
   final int count;
   final double size;
+  final Color ringColor;
 
   @override
   Widget build(BuildContext context) {
+    final background = Theme.of(context).colorScheme.surfaceContainerHigh;
+
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: background,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.45),
-          width: 2,
-        ),
+        border: Border.all(color: ringColor, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Text(
         '+$count',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
+              fontSize: size * 0.32,
             ),
       ),
     );
   }
 }
 
-class _StackedAvatar extends ConsumerWidget {
-  const _StackedAvatar({
-    super.key,
-    required this.participant,
-    required this.size,
-  });
-
-  final EmergencyChatParticipant participant;
-  final double size;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final userId = UserId(participant.userId);
-    final borderColor = userId.generateColor(Theme.of(context).brightness);
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: borderColor,
-                width: 0.2,
-              ),
-            ),
-            child: UserAvatar(userId: userId, size: size),
-          ),
-          if (participant.isOnline)
-            Positioned(
-              right: -1,
-              bottom: -1,
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.surface,
-                    width: 1.5,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class _MessageList extends StatelessWidget {
   const _MessageList({

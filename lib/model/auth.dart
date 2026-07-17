@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -12,15 +11,14 @@ const String callbackScheme = 'org.mylifemyvoice.peersupport.auth';
 
 String _getCallbackUrl() {
   if (kIsWeb) {
+    // Always use app-root auth.html — nested routes like /emergency/join must
+    // not produce /emergency/auth.html (Auth0 callback URL mismatch).
     return Uri(
       host: Uri.base.host,
       scheme: Uri.base.scheme,
       port: Uri.base.port,
       userInfo: Uri.base.userInfo,
-      pathSegments: Uri.base.pathSegments
-              .take(max(Uri.base.pathSegments.length - 1, 0))
-              .toList() +
-          ['auth.html'],
+      path: '/auth.html',
     ).toString();
   } else {
     return '$callbackScheme://callback';
@@ -68,6 +66,7 @@ class UserAuth {
   final UserId user_id;
   final bool is_mod;
   final bool is_admin;
+  final bool is_emergency_contact_only;
 
   UserAuth({
     required this.token,
@@ -76,6 +75,7 @@ class UserAuth {
     required this.stream_user_token,
     required this.is_mod,
     required this.is_admin,
+    this.is_emergency_contact_only = false,
   }) : user_id = UserId(user_id);
 
   Map<String, String> get authHeaders => {
@@ -107,9 +107,14 @@ UserAuth userAuthFromToken(String token) {
   final allowedRoles =
       (claims['x-hasura-allowed-roles'] as List?)?.cast<String>() ?? [];
   final isAdminFromRoles = allowedRoles.contains('admin');
+  final emergencyContactOnlyClaim =
+      claims['x-hasura-emergency-contact-only'];
+  final isEmergencyContactOnly = emergencyContactOnlyClaim == 'true' ||
+      emergencyContactOnlyClaim == true ||
+      allowedRoles.contains('emergency_contact_only');
 
   debugPrint(
-      "User roles: $allowedRoles, isAdmin: ${isAdmin || isAdminFromRoles}, isMod: $isMod",);
+      "User roles: $allowedRoles, isAdmin: ${isAdmin || isAdminFromRoles}, isMod: $isMod, emergencyContactOnly: $isEmergencyContactOnly",);
 
   final exp = jwt['exp'] as int;
 
@@ -123,6 +128,7 @@ UserAuth userAuthFromToken(String token) {
     expiry: DateTime.fromMillisecondsSinceEpoch(exp * 1000),
     is_mod: isMod,
     is_admin: isAdmin || isAdminFromRoles,
+    is_emergency_contact_only: isEmergencyContactOnly,
   );
 
   // debugPrint("AUTH EXP: ${auth.expiry}");

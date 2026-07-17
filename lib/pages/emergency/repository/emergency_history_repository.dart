@@ -33,6 +33,8 @@ abstract class EmergencyHistoryRepository {
     required List<EmergencyContact> temporaryContacts,
     required bool isTrackingEnabled,
     required String trackingDuration,
+    String ownerDisplayName = '',
+    List<Map<String, String>> liveChatInvitedContacts = const [],
   });
 
   /// Adds a new update to an existing session.
@@ -62,7 +64,19 @@ abstract class EmergencyHistoryRepository {
     required List<EmergencyContact> temporaryContacts,
     required bool isTrackingEnabled,
     required String trackingDuration,
+    List<Map<String, String>>? liveChatInvitedContacts,
   });
+
+  /// Updates the declarer display name shown to guest live chat clients.
+  Future<void> updateOwnerDisplayName(
+    String sessionId,
+    String ownerDisplayName,
+  );
+
+  /// Names already invited to this session's live chat (for update diffs).
+  Future<List<Map<String, String>>> fetchLiveChatInvitedContacts(
+    String sessionId,
+  );
 
   /// Photos uploaded for this session (ATTACHMENT logs).
   Future<List<MediaItem>> fetchSessionAttachmentMedia(String sessionId);

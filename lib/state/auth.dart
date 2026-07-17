@@ -188,3 +188,6 @@ final currentUserIsModProvider = FutureProvider<bool>((ref) async {
   );
   return isMod ?? false;
 });
+
+// LEGACY (login invite flow): JWT role for restricted nav — guest chat replaced this.
+// final currentUserIsEmergencyContactOnlyProvider = FutureProvider<bool>(...);

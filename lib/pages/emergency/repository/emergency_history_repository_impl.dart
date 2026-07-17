@@ -113,6 +113,8 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
     required List<EmergencyContact> temporaryContacts,
     required bool isTrackingEnabled,
     required String trackingDuration,
+    String ownerDisplayName = '',
+    List<Map<String, String>> liveChatInvitedContacts = const [],
   }) async {
     final client = supabaseClient;
     if (client == null) return null;
@@ -122,6 +124,15 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
         'user_id': userId,
         'incident_type': incidentType,
         'is_live': true,
+        'owner_display_name': ownerDisplayName,
+        'live_chat_invited_contacts': liveChatInvitedContacts
+            .map(
+              (contact) => {
+                'name': contact['name'] ?? '',
+                'kind': contact['kind'] ?? 'plan',
+              },
+            )
+            .toList(),
         ..._sessionDetailsPayload(
           sendSms: sendSms,
           sendEmail: sendEmail,
@@ -343,6 +354,7 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
     required List<EmergencyContact> temporaryContacts,
     required bool isTrackingEnabled,
     required String trackingDuration,
+    List<Map<String, String>>? liveChatInvitedContacts,
   }) async {
     final client = supabaseClient;
     if (client == null) return;
@@ -358,6 +370,16 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
         isTrackingEnabled: isTrackingEnabled,
         trackingDuration: trackingDuration,
       );
+      if (liveChatInvitedContacts != null) {
+        payload['live_chat_invited_contacts'] = liveChatInvitedContacts
+            .map(
+              (contact) => {
+                'name': contact['name'] ?? '',
+                'kind': contact['kind'] ?? 'plan',
+              },
+            )
+            .toList();
+      }
       debugLogFull(
         '[EmergencyDeclare API] UPDATE emergency_sessions (id=$sessionId)',
         payload,
@@ -366,6 +388,48 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
       await client.from('emergency_sessions').update(payload).eq('id', sessionId);
     } catch (e) {
       debugPrint('Error updating active session details: $e');
+    }
+  }
+
+  @override
+  Future<void> updateOwnerDisplayName(
+    String sessionId,
+    String ownerDisplayName,
+  ) async {
+    final client = supabaseClient;
+    if (client == null) return;
+
+    final name = ownerDisplayName.trim();
+    if (name.isEmpty) return;
+
+    try {
+      await client
+          .from('emergency_sessions')
+          .update({'owner_display_name': name})
+          .eq('id', sessionId);
+    } catch (e) {
+      debugPrint('Error updating owner display name: $e');
+    }
+  }
+
+  @override
+  Future<List<Map<String, String>>> fetchLiveChatInvitedContacts(
+    String sessionId,
+  ) async {
+    final client = supabaseClient;
+    if (client == null) return const [];
+
+    try {
+      final row = await client
+          .from('emergency_sessions')
+          .select('live_chat_invited_contacts')
+          .eq('id', sessionId)
+          .maybeSingle();
+      if (row == null) return const [];
+      return _parseLiveChatInvitedContacts(row['live_chat_invited_contacts']);
+    } catch (e) {
+      debugPrint('Error fetching live chat invited contacts: $e');
+      return const [];
     }
   }
 
@@ -443,4 +507,22 @@ List<EmergencyContact> _parseTemporaryContacts(dynamic raw) {
       .whereType<Map>()
       .map((contact) => EmergencyContact.fromJson(contact.cast<String, dynamic>()))
       .toList();
+}
+
+List<Map<String, String>> _parseLiveChatInvitedContacts(dynamic raw) {
+  if (raw is! List) return const [];
+
+  final result = <Map<String, String>>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final name = item['name']?.toString().trim() ?? '';
+    if (name.isEmpty) continue;
+    result.add({
+      'name': name,
+      'kind': item['kind']?.toString().trim().isNotEmpty == true
+          ? item['kind'].toString().trim()
+          : 'plan',
+    });
+  }
+  return result;
 }

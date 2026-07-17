@@ -85,6 +85,45 @@ final supportersProvider = FutureProvider.autoDispose<List<User>>((ref) async {
       )
       .toList();
 });
+/// For Logging all supporters to the console Start
+/// Debug-only: logs every peer supporter and filtered subset to the console.
+Future<void> debugPrintAllSupporters(WidgetRef ref) async {
+  if (!kDebugMode) return;
+
+  try {
+    final allSupporters = await ref.read(supportersProvider.future);
+    final filteredSupporters = await ref.read(filteredSupportersProvider.future);
+
+    debugPrint('=== ALL PEER SUPPORTERS (${allSupporters.length}) ===');
+    for (final user in allSupporters) {
+      debugPrint(_supporterDebugLine(user));
+    }
+
+    debugPrint(
+      '=== FILTERED PEER SUPPORTERS (${filteredSupporters.length}) ===',
+    );
+    for (final user in filteredSupporters) {
+      debugPrint(_supporterDebugLine(user));
+    }
+  } catch (e, stack) {
+    debugPrint('Failed to print peer supporters: $e');
+    debugPrint('$stack');
+  }
+}
+
+String _supporterDebugLine(User user) {
+  return '''
+--- ${user.name} ---
+  id:       ${user.uuid.value}
+  verified: ${user.is_verified}
+  location: ${user.location?.locode ?? 'none'}
+  bio:      ${user.bio.isEmpty ? '(empty)' : user.bio}
+  tags:     ${user.tags.isEmpty ? '(none)' : user.tags.map((t) => t.name).join(', ')}
+  is_mod:   ${user.is_mod}
+  is_admin: ${user.is_admin}
+''';
+}
+/// For Logging all supporters to the console End
 
 ///Errors if the user is not found or access is denied
 final publicUserProvider =

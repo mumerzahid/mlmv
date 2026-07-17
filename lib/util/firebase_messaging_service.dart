@@ -33,7 +33,7 @@ final firebaseMessagingServiceProvider =
 
 Future<void> setupNotificationCallback({
   required void Function(ChatId) handleChatMessage,
-  void Function()? handleEmergencyChat,
+  void Function(String? sessionId)? handleEmergencyChat,
 }) async {
   if (_notificationCallbacksRegistered) {
     return;
@@ -52,7 +52,9 @@ Future<void> setupNotificationCallback({
     );
 
     if (isEmergencyNotificationData(data)) {
-      handleEmergencyChat?.call();
+      handleEmergencyChat?.call(
+        emergencySessionIdFromNotificationData(data),
+      );
       return;
     }
 
@@ -89,7 +91,7 @@ bool isEmergencyChatInvitePayload(String payload) =>
 
 Future<void> setupLocalNotificationCallback({
   required void Function(ChatId) handleChatMessage,
-  void Function()? handleEmergencyChat,
+  void Function(String? sessionId)? handleEmergencyChat,
 }) async {
   var initializationSettingsAndroid =
       const AndroidInitializationSettings('@mipmap/app_icon');
@@ -102,11 +104,13 @@ Future<void> setupLocalNotificationCallback({
   void routeFromPayload(String? payload) {
     if (payload == null) return;
     if (isEmergencyChatInvitePayload(payload)) {
-      handleEmergencyChat?.call();
+      handleEmergencyChat?.call(
+        payload.substring(_emergencyChatPayloadPrefix.length),
+      );
       return;
     }
     if (isEmergencyNotificationChannelId(payload)) {
-      handleEmergencyChat?.call();
+      handleEmergencyChat?.call(null);
       return;
     }
     final chatId = tryChatIdFromNotificationChannelId(payload);

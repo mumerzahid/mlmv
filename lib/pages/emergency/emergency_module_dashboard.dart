@@ -86,6 +86,11 @@ class EmergencyModuleDashboard extends HookConsumerWidget {
     final isEmergencyLive = ref.watch(
       emergencyPlanStateProvider.select((state) => state.isEmergencyLive),
     );
+    // LEGACY (login invite flow): invite-only users saw History/live chat only.
+    // final isEmergencyContactOnly =
+    //     ref.watch(hasEmergencyContactOnlyAccessProvider).valueOrNull ?? false;
+    // if (isEmergencyContactOnly) { return Column(... HistoryPage only ...); }
+
     final supporterLiveSession =
         ref.watch(supporterLiveEmergencySessionProvider).valueOrNull;
 

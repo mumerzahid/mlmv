@@ -13,12 +13,12 @@ import 'package:peer_support_mlmv/state/themeMode.dart';
 import 'package:peer_support_mlmv/util/firebase_messaging_service.dart';
 import 'package:peer_support_mlmv/util/env.dart';
 import 'package:peer_support_mlmv/util/riverpod_logger.dart';
-import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/service/emergency_invite_session_sync.dart';
 import 'package:peer_support_mlmv/routing/go_router.dart';
 import 'package:peer_support_mlmv/state/auth.dart';
 import 'package:peer_support_mlmv/state/chat.dart';
-import 'package:peer_support_mlmv/state/supabase_client.dart';
+import 'package:peer_support_mlmv/state/user.dart';
 import 'package:peer_support_mlmv/util/router.dart';
 import 'package:peer_support_mlmv/util/web_notification_redirect.dart';
 import 'package:peer_support_mlmv/util/theme.dart';
@@ -141,6 +141,12 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
 
     ref.watch(firebaseMessagingServiceProvider);
 
+    ref.listen(UserAuthNotifierProvider, (previous, next) {
+      if (previous?.valueOrNull == null && next.valueOrNull != null) {
+        syncEmergencyInviteContactOnLogin(ref);
+      }
+    });
+
     useEffect(
       () {
         Future<void> navigateWhenReady(void Function() navigate) async {
@@ -149,10 +155,12 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
           navigate();
         }
 
-        Future<void> navigateEmergencyWhenReady() async {
-          await ref.read(currentUserIdProvider.future);
-          await ref.read(supabaseClientProvider.future);
-          ref.invalidate(supporterLiveEmergencySessionProvider);
+        Future<void> navigateEmergencyWhenReady({String? sessionId}) async {
+          await syncEmergencyInviteContactOnLogin(
+            ref,
+            sessionIdHint: sessionId,
+            navigateIfRestricted: false,
+          );
           ref.read(emergencyTabIndexProvider.notifier).state = 2;
           router.goTyped(NamedRoute.emergency);
         }
@@ -168,12 +176,13 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
               ),
             );
           },
-          handleEmergencyChat: navigateEmergencyWhenReady,
+          handleEmergencyChat: (sessionId) =>
+              navigateEmergencyWhenReady(sessionId: sessionId),
         );
 
         if (kIsWeb) {
           installWebNotificationRedirect(
-            navigateEmergency: navigateEmergencyWhenReady,
+            navigateEmergency: () => navigateEmergencyWhenReady(),
             navigateChat: (chatId) => navigateWhenReady(
               () => router.goTyped(
                 NamedRoute.chat,
@@ -186,6 +195,15 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
         if (kIsWeb) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             final uri = Uri.base;
+            final isGuestChat = uri.path == '/emergency/guest' ||
+                uri.path.endsWith('/emergency/guest') ||
+                uri.path == '/emergency/join' ||
+                uri.path.endsWith('/emergency/join');
+            if (isGuestChat) {
+              // Standalone guest chat — do not redirect into authenticated emergency.
+              return;
+            }
+
             if (uri.queryParameters['notification'] == 'emergency_chat' ||
                 uri.path.startsWith('/emergency')) {
               navigateEmergencyWhenReady();
@@ -205,6 +223,13 @@ class PeerSupportMaterialApp extends HookConsumerWidget {
                 );
               }
             }
+          });
+        }
+
+        if (kDebugMode) {
+          Future<void>(() async {
+            await ref.read(UserAuthNotifierProvider.future);
+            await debugPrintAllSupporters(ref);
           });
         }
 

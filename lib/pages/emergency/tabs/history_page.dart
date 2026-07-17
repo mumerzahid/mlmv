@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_chat_provider.dart';
+import 'package:peer_support_mlmv/pages/emergency/providers/emergency_dashboard_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/incident_history_log_view.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/incident_log_empty_view.dart';
@@ -25,9 +26,12 @@ class HistoryPage extends HookConsumerWidget {
     final isEmergencyLive = uiState.isEmergencyLive;
     final historyEntries = uiState.historyEntries;
     final bool hasHistory = historyEntries.isNotEmpty;
-    final supporterSessionId = supporterSessionAsync.valueOrNull ??
+    final joinedSessionId = ref.watch(joinedEmergencyChatSessionProvider);
+    final supporterSessionId = joinedSessionId ??
+        supporterSessionAsync.valueOrNull ??
         supporterChatSessionAsync.valueOrNull;
-    final isSupporterLiveChat = supporterSessionAsync.valueOrNull != null;
+    final isSupporterLiveChat =
+        supporterSessionAsync.valueOrNull != null || joinedSessionId != null;
 
     Widget content;
     if (isEmergencyLive) {

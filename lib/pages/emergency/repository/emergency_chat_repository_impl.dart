@@ -6,6 +6,8 @@ import 'package:peer_support_mlmv/pages/emergency/repository/emergency_chat_repo
 import 'package:peer_support_mlmv/util/debug_log_full.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+const _inviteParticipantRoles = ['supporter', 'emergency_contact'];
+
 class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
   final SupabaseClient? supabaseClient;
 
@@ -17,9 +19,10 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
   Future<void> setupGroupRoom({
     required String sessionId,
     required String ownerId,
-    required List<String> supporterUserIds,
+    required List<String> contactUserIds,
     required String ownerDisplayName,
     required String incidentType,
+    String participantRole = 'emergency_contact',
   }) async {
     final client = _client;
     if (client == null) return;
@@ -32,11 +35,11 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
           'role': 'owner',
           'last_seen_at': DateTime.now().toUtc().toIso8601String(),
         },
-        ...supporterUserIds.map(
+        ...contactUserIds.map(
           (id) => {
             'emergency_id': sessionId,
             'user_id': id,
-            'role': 'supporter',
+            'role': participantRole,
           },
         ),
       ];
@@ -61,21 +64,22 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
   }
 
   @override
-  Future<void> addSupportersToRoom({
+  Future<void> addContactsToRoom({
     required String sessionId,
     required String ownerId,
-    required List<String> supporterUserIds,
+    required List<String> contactUserIds,
     required String ownerDisplayName,
+    String participantRole = 'emergency_contact',
   }) async {
     final client = _client;
-    if (client == null || supporterUserIds.isEmpty) return;
+    if (client == null || contactUserIds.isEmpty) return;
 
     try {
-      final participants = supporterUserIds.map(
+      final participants = contactUserIds.map(
         (id) => {
           'emergency_id': sessionId,
           'user_id': id,
-          'role': 'supporter',
+          'role': participantRole,
         },
       ).toList();
 
@@ -86,15 +90,52 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
       await client.from('emergency_session_participants').upsert(participants);
 
       final systemMessageBody =
-          '$ownerDisplayName added support worker(s) to the coordination room.';
+          '$ownerDisplayName added emergency contact(s) to the coordination room.';
       await sendSystemMessage(
         sessionId: sessionId,
         senderId: ownerId,
         body: systemMessageBody,
       );
     } catch (e) {
-      debugPrint('Error adding supporters to emergency group room: $e');
+      debugPrint('Error adding emergency contacts to group room: $e');
     }
+  }
+
+  @override
+  Future<List<String>> fetchInvitedRegisteredUserIds({
+    required String sessionId,
+  }) async {
+    final client = _client;
+    if (client == null) return [];
+
+    try {
+      final response = await client
+          .from('emergency_session_participants')
+          .select('user_id')
+          .eq('emergency_id', sessionId)
+          .inFilter('role', _inviteParticipantRoles);
+
+      final ids = <String>{};
+      for (final row in response as List<dynamic>) {
+        final id = (row as Map<String, dynamic>)['user_id'] as String?;
+        if (id != null && id.isNotEmpty) ids.add(id);
+      }
+      return ids.toList();
+    } catch (e) {
+      debugPrint('Error fetching invited registered user ids: $e');
+      return [];
+    }
+  }
+
+  @override
+  @Deprecated('Guest chat replaced login invite flow')
+  Future<String?> joinLiveChatSession({required String sessionId}) async {
+    // LEGACY (login invite flow):
+    // final result = await client.rpc('join_emergency_live_chat', ...);
+    debugPrint(
+      '[EmergencyJoin] joinLiveChatSession is legacy — use guest chat links',
+    );
+    return null;
   }
 
   @override
@@ -447,7 +488,7 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
           .from('emergency_session_participants')
           .select('emergency_id, emergency_sessions(id, is_live, user_id)')
           .eq('user_id', userId)
-          .eq('role', 'supporter');
+          .inFilter('role', _inviteParticipantRoles);
 
       for (final row in response as List<dynamic>) {
         final session = row['emergency_sessions'] as Map<String, dynamic>?;
@@ -479,7 +520,7 @@ class EmergencyChatRepositoryImpl implements EmergencyChatRepository {
           .select(
               'emergency_id, joined_at, emergency_sessions(is_live, user_id)')
           .eq('user_id', userId)
-          .eq('role', 'supporter')
+          .inFilter('role', _inviteParticipantRoles)
           .order('joined_at', ascending: false)
           .limit(5);
 

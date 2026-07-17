@@ -11,8 +11,9 @@ import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_section
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/emergency_photos_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/gps_live_tracking_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/last_minute_recipient_section.dart';
-import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/live_chat_supporter_section.dart';
+import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/live_chat_contact_section.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/emergency_tab_sections/declare_emergency/sms_or_email_selection_widget.dart';
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_live_chat_contacts.dart';
 import 'package:peer_support_mlmv/pages/emergency/util/emergency_message_formatter.dart';
 import 'package:peer_support_mlmv/widgets/common_elevated_button.dart';
 import 'package:peer_support_mlmv/widgets/common_text_field.dart';
@@ -99,8 +100,8 @@ class DeclareEmergencyView extends HookConsumerWidget {
             ),
             const SizedBox(height: 16),
 
-            /// Live chat supporter selection
-            const LiveChatSupporterSection(),
+            /// Live chat contact selection
+            const LiveChatContactSection(),
             const SizedBox(height: 16),
 
             /// Who are you with. it updates the STATUS field of alert message.
@@ -145,12 +146,11 @@ class DeclareEmergencyView extends HookConsumerWidget {
                 isLoading: isSubmitting.value,
                 onPressed: () async {
                   final state = ref.read(emergencyPlanStateProvider);
-                  if (state.enableLiveChat &&
-                      state.selectedLiveChatSupporterIds.isEmpty) {
+                  if (state.enableLiveChat && !hasLiveChatContactSelection(state)) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Select at least one support worker for live chat, '
+                          'Select plan contacts and/or temporary contacts for live chat, '
                           'or turn off the Live Chat option.',
                         ),
                         backgroundColor: Colors.orange,

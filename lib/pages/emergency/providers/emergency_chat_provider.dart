@@ -27,6 +27,7 @@ final emergencyChatParticipantsProvider =
   yield* repo.watchParticipants(sessionId);
 });
 /// Supporters shown on the Discover page (verified + current filter rules).
+/// Legacy: kept for potential admin tooling; live chat now uses plan contacts.
 final availableEmergencyChatSupportersProvider =
     FutureProvider<List<User>>((ref) async {
   return ref.watch(filteredSupportersProvider.future);

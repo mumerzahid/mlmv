@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join Emergency Live Chat</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8f9fa;
+      color: #1a1a1a;
+    }
+    .panel {
+      max-width: 420px;
+      margin: 80px auto;
+      background: white;
+      padding: 32px 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      text-align: center;
+      border-top: 6px solid #1a237e;
+    }
+    h1 { font-size: 24px; margin: 0 0 12px; }
+    p { color: #555; line-height: 1.5; }
+    a.button {
+      display: inline-block;
+      margin-top: 24px;
+      background: #1a237e;
+      color: white;
+      text-decoration: none;
+      padding: 14px 24px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>Emergency Live Chat</h1>
+    <p id="message">Opening live chat...</p>
+    <a class="button" id="open-app" href="#">Open live chat</a>
+  </div>
+  <script>
+    const GUEST_INVITE_KEY = 'mlmv-guest-invite-v1';
+
+    function xorBytes(bytes) {
+      const key = new TextEncoder().encode(GUEST_INVITE_KEY);
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i += 1) {
+        out[i] = bytes[i] ^ key[i % key.length];
+      }
+      return out;
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function encodeGuestInviteToken(sessionId, name) {
+      const payload = { s: String(sessionId).trim() };
+      if (name && String(name).trim()) payload.n = String(name).trim();
+      const jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
+      return bytesToHex(xorBytes(jsonBytes));
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('invite') || params.get('i');
+    const sessionId = params.get('session');
+    const name = params.get('name');
+
+    let appUrl = null;
+    if (token) {
+      appUrl = `https://app.mylifemyvoice.org.nz/emergency/guest?invite=${encodeURIComponent(token)}`;
+    } else if (sessionId) {
+      const opaque = encodeGuestInviteToken(sessionId, name);
+      appUrl = `https://app.mylifemyvoice.org.nz/emergency/guest?invite=${encodeURIComponent(opaque)}`;
+    }
+
+    if (!appUrl) {
+      document.getElementById('message').textContent =
+        'This invite link is invalid. Ask the person who declared the emergency to send a new link.';
+      document.getElementById('open-app').style.display = 'none';
+    } else {
+      document.getElementById('open-app').href = appUrl;
+      window.location.replace(appUrl);
+    }
+  </script>
+</body>
+</html>

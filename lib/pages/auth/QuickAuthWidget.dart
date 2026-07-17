@@ -38,7 +38,12 @@ void showQuickAuthDialogOrElse(
 }
 
 class QuickAuthWidget extends ConsumerWidget {
-  const QuickAuthWidget({super.key, this.action, this.closeOnSuccess = false});
+  const QuickAuthWidget({
+    super.key,
+    this.action,
+    this.closeOnSuccess = false,
+  });
+
   final String? action;
   final bool closeOnSuccess;
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:peer_support_mlmv/pages/emergency/model/emergency_contact.dart';
 import 'package:peer_support_mlmv/pages/emergency/providers/emergency_plan_provider.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/add_update_field.dart';
 import 'package:peer_support_mlmv/pages/emergency/sections/history_tab_sections/broadcast_initiated_card.dart';
@@ -18,9 +19,28 @@ class LiveIncidentView extends ConsumerWidget {
     final enableLiveChat = ref.watch(
       emergencyPlanStateProvider.select((s) => s.enableLiveChat),
     );
-    final selectedSupporters = ref.watch(
-      emergencyPlanStateProvider.select((s) => s.selectedLiveChatSupporterIds),
+    final planContacts = ref.watch(
+      emergencyPlanStateProvider.select(
+        (s) => s.activeEmergencySessionId == sessionId &&
+                s.liveChatIncludePlanContacts
+            ? s.plan.contacts
+            : const <EmergencyContact>[],
+      ),
     );
+    final temporaryContacts = ref.watch(
+      emergencyPlanStateProvider.select(
+        (s) => s.activeEmergencySessionId == sessionId &&
+                s.liveChatIncludeTemporaryContacts
+            ? s.temporaryContacts
+            : const <EmergencyContact>[],
+      ),
+    );
+    final hasLiveChat = enableLiveChat &&
+        ref.watch(
+          emergencyPlanStateProvider.select(
+            (s) => s.liveChatIncludePlanContacts || s.liveChatIncludeTemporaryContacts,
+          ),
+        );
 
     return Column(
       children: [
@@ -28,10 +48,12 @@ class LiveIncidentView extends ConsumerWidget {
         const SizedBox(height: 40),
         BroadcastInitiatedCard(),
         const SizedBox(height: 20),
-        if (sessionId != null && enableLiveChat && selectedSupporters.isNotEmpty) ...[
+        if (sessionId != null && hasLiveChat) ...[
           EmergencyLiveChatSection(
             sessionId: sessionId,
             showLocationButton: true,
+            planContacts: planContacts,
+            temporaryContacts: temporaryContacts,
           ),
           const SizedBox(height: 24),
           const Divider(),
