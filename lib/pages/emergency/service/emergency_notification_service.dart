@@ -1,103 +1,120 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
-import 'package:peer_support_mlmv/pages/emergency/util/emergency_live_chat_contacts.dart';
-import 'package:peer_support_mlmv/util/env.dart';
+
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_live_chat_contacts.dart';
+import 'package:peer_support_mlmv/util/app_web_origin.dart';
+import 'package:peer_support_mlmv/util/env.dart';
 
 class EmergencyNotificationService {
-  
-  static Future<void> sendEmergencyAlert({
+  static Future<bool> sendEmergencyAlert({
     required String senderName,
     required String incidentType,
     required String logType,
     String? message,
     List<String>? imageUrls,
     required String trackingUrl,
-    required List<EmergencyContact> contacts,
-    bool showTrackingUrl = true,
+    required List<EmergencyAlertRecipientPlan> recipientPlans,
     bool sendSms = true,
     bool sendEmail = true,
-    bool includeLiveChatLink = false,
-    /// When set with [includeLiveChatLink], each contact gets a personalized
-    /// guest chat URL that includes their name.
     String? liveChatSessionId,
-    /// Contacts who should receive the live chat link. If null, all [contacts]
-    /// receive it when [includeLiveChatLink] is true.
-    List<EmergencyContact>? liveChatContacts,
   }) async {
     debugPrint('[NotificationService] STARTING sendEmergencyAlert');
-    debugPrint('[NotificationService] Sender: $senderName, Type: $incidentType, Contacts Count: ${contacts.length}');
     debugPrint(
-      '[NotificationService] includeLiveChatLink: $includeLiveChatLink, '
-      'session: $liveChatSessionId',
+      '[NotificationService] Sender: $senderName, Type: $incidentType, '
+      'Contacts Count: ${recipientPlans.length}',
     );
-    
-    if (contacts.isEmpty) {
-      debugPrint('[NotificationService] ABORTING: No emergency contacts found.');
-      return;
+    debugPrint(
+      '[NotificationService] live chat session: $liveChatSessionId',
+    );
+
+    if (recipientPlans.isEmpty) {
+      debugPrint(
+        '[NotificationService] ABORTING: No emergency contacts found.',
+      );
+      return true;
     }
 
-    debugPrint('[NotificationService] TWILIO_SID Present: ${TWILIO_SID.isNotEmpty}');
-    debugPrint('[NotificationService] SENDGRID_KEY Present: ${SENDGRID_API_KEY.isNotEmpty}');
-    debugPrint('[NotificationService] sendSms: $sendSms, sendEmail: $sendEmail');
+    debugPrint(
+      '[NotificationService] TWILIO_SID Present: ${TWILIO_SID.isNotEmpty}',
+    );
+    debugPrint('[NotificationService] TWILIO_FROM: $TWILIO_FROM_NUMBER');
+    debugPrint(
+      '[NotificationService] SENDGRID_KEY Present: '
+      '${SENDGRID_API_KEY.isNotEmpty}',
+    );
+    debugPrint(
+      '[NotificationService] sendSms: $sendSms, sendEmail: $sendEmail',
+    );
 
-    // TODO: Re-enable with Twilio SMS sending.
-    // String smsText = "EMERGENCY ALERT from $senderName!\nIncident: $incidentType";
-    // if (showTrackingUrl) {
-    //   smsText += "\n\nTRACK LIVE: $trackingUrl";
-    // }
+    final twilioConfigured = TWILIO_SID.isNotEmpty &&
+        TWILIO_AUTH_TOKEN.isNotEmpty &&
+        TWILIO_FROM_NUMBER.isNotEmpty;
 
-    final List<Future> requests = [];
-    final liveChatKeys = liveChatContacts == null
-        ? null
-        : {
-            for (final c in liveChatContacts)
-              _contactKey(c),
-          };
+    final smsTrackingUrl = ensureHttpsUrl(trackingUrl);
 
-    for (final contact in contacts) {
-      debugPrint('[NotificationService] Processing contact: ${contact.name}');
+    final List<Future<bool>> requests = [];
 
-      final includeChatForContact = includeLiveChatLink &&
-          liveChatSessionId != null &&
-          liveChatSessionId.isNotEmpty &&
-          (liveChatKeys == null || liveChatKeys.contains(_contactKey(contact)));
+    for (final plan in recipientPlans) {
+      final contact = plan.contact;
+      debugPrint(
+        '[NotificationService] Processing contact: ${contact.name} '
+        '(tracking=${plan.includeTrackingUrl}, chat=${plan.includeLiveChatLink})',
+      );
 
-      final liveChatUrl = includeChatForContact
-          ? liveChatInviteWebUrl(liveChatSessionId, contactName: contact.name)
+      final liveChatUrl = plan.includeLiveChatLink &&
+              liveChatSessionId != null &&
+              liveChatSessionId.isNotEmpty
+          ? ensureHttpsUrl(
+              liveChatInviteWebUrl(
+                liveChatSessionId,
+                contactName: emergencyInviteContactName(contact),
+              ),
+            )
           : null;
 
       if (liveChatUrl != null) {
         debugPrint(
-          '[NotificationService] Live chat invite for ${contact.name}:\n  $liveChatUrl',
+          '[NotificationService] Live chat invite for ${contact.name}:\n'
+          '  $liveChatUrl',
         );
       }
-      
-      // TODO: Re-enable Twilio SMS sending when ready.
-      // if (sendSms && contact.phone.isNotEmpty && TWILIO_SID.isNotEmpty) {
-      //   var smsBody = 'Hi ${contact.name},\n$smsText';
-      //   if (liveChatUrl != null) {
-      //     smsBody += '\n\nJOIN LIVE CHAT: $liveChatUrl';
-      //     debugPrint(
-      //       '[NotificationService] SMS to ${contact.phone} INCLUDES live chat link',
-      //     );
-      //   } else {
-      //     debugPrint(
-      //       '[NotificationService] SMS to ${contact.phone} has NO live chat link',
-      //     );
-      //   }
-      //   debugPrint('[NotificationService] Queueing SMS to: ${contact.phone} (Length: ${smsBody.length})');
-      //   requests.add(_sendSms(contact.phone, smsBody));
-      // } else {
-      //   debugPrint(
-      //     '[NotificationService] Skipping SMS for ${contact.name}: '
-      //     '${!sendSms ? 'SMS disabled' : contact.phone.isEmpty ? 'No Phone' : 'No Twilio SID'}',
-      //   );
-      // }
-      debugPrint(
-        '[NotificationService] SMS disabled temporarily (Twilio send commented out) for ${contact.name}',
-      );
+
+      var smsBody =
+          'EMERGENCY ALERT from $senderName!\nIncident: $incidentType';
+      if (plan.includeTrackingUrl) {
+        smsBody += '\n\nTRACK LIVE: $smsTrackingUrl';
+      }
+
+      final smsTo = formatPhoneForTwilio(contact.phone);
+      if (smsTo != contact.phone.trim()) {
+        debugPrint(
+          '[NotificationService] Formatted phone for Twilio: '
+          '${contact.phone} -> $smsTo',
+        );
+      }
+      if (sendSms && twilioConfigured && smsTo.isNotEmpty) {
+        if (liveChatUrl != null) {
+          smsBody += '\n\nJOIN LIVE CHAT: $liveChatUrl';
+          debugPrint(
+            '[NotificationService] SMS to $smsTo INCLUDES live chat link',
+          );
+        } else {
+          debugPrint(
+            '[NotificationService] SMS to $smsTo has NO live chat link',
+          );
+        }
+        debugPrint(
+          '[NotificationService] Queueing SMS to: $smsTo '
+          '(Length: ${smsBody.length})',
+        );
+        requests.add(_sendSms(smsTo, smsBody));
+      } else {
+        debugPrint(
+          '[NotificationService] Skipping SMS for ${contact.name}: '
+          '${!sendSms ? 'SMS disabled' : smsTo.isEmpty ? 'No Phone' : !twilioConfigured ? 'Twilio not configured' : 'Unknown'}',
+        );
+      }
 
       if (sendEmail && contact.email.isNotEmpty && SENDGRID_API_KEY.isNotEmpty) {
         debugPrint('[NotificationService] Queueing Email to: ${contact.email}');
@@ -106,18 +123,20 @@ class EmergencyNotificationService {
             '[NotificationService] Email to ${contact.email} INCLUDES live chat link',
           );
         }
-        requests.add(_sendEmail(
-          to: contact.email,
-          contactName: contact.name,
-          senderName: senderName,
-          incidentType: incidentType,
-          logType: logType,
-          message: message,
-          imageUrls: imageUrls,
-          trackingUrl: trackingUrl,
-          showTrackingUrl: showTrackingUrl,
-          liveChatUrl: liveChatUrl,
-        ));
+        requests.add(
+          _sendEmail(
+            to: contact.email,
+            contactName: contact.name,
+            senderName: senderName,
+            incidentType: incidentType,
+            logType: logType,
+            message: message,
+            imageUrls: imageUrls,
+            trackingUrl: smsTrackingUrl,
+            showTrackingUrl: plan.includeTrackingUrl,
+            liveChatUrl: liveChatUrl,
+          ),
+        );
       } else {
         debugPrint(
           '[NotificationService] Skipping Email for ${contact.name}: '
@@ -126,48 +145,57 @@ class EmergencyNotificationService {
       }
     }
 
-    debugPrint('[NotificationService] Awaiting ${requests.length} async requests...');
-    await Future.wait(requests);
-    debugPrint('[NotificationService] FINISHED all requests.');
+    debugPrint(
+      '[NotificationService] Awaiting ${requests.length} async requests...',
+    );
+    if (requests.isEmpty) {
+      debugPrint('[NotificationService] No SMS/email requests queued.');
+      return false;
+    }
+    final results = await Future.wait(requests);
+    final allSucceeded = results.every((success) => success);
+    debugPrint(
+      '[NotificationService] FINISHED ${results.length} request(s). '
+      'allSucceeded=$allSucceeded',
+    );
+    return allSucceeded;
   }
 
-  static String _contactKey(EmergencyContact contact) {
-    final email = normalizeContactEmail(contact.email);
-    if (email.isNotEmpty) return email;
-    return '${contact.name}|${normalizeContactPhone(contact.phone)}';
+  static Future<bool> _sendSms(String to, String body) async {
+    final url = Uri.parse(
+      'https://api.twilio.com/2010-04-01/Accounts/$TWILIO_SID/Messages.json',
+    );
+
+    try {
+      debugPrint('[Twilio] Sending POST request to $url');
+      final response = await http.post(
+        url,
+        headers: {
+          'Authorization':
+              'Basic ${base64Encode(utf8.encode('$TWILIO_SID:$TWILIO_AUTH_TOKEN'))}',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: {
+          'From': TWILIO_FROM_NUMBER,
+          'To': to,
+          'Body': body,
+        },
+      );
+
+      debugPrint('[Twilio] Response Status: ${response.statusCode}');
+      if (response.statusCode != 201) {
+        debugPrint('[Twilio] Error Body: ${response.body}');
+        return false;
+      }
+      debugPrint('[Twilio] SUCCESS: SMS sent to $to');
+      return true;
+    } catch (e) {
+      debugPrint('[Twilio] CRITICAL EXCEPTION: $e');
+      return false;
+    }
   }
 
-  // TODO: Re-enable Twilio SMS sending when ready.
-  // static Future<void> _sendSms(String to, String body) async {
-  //   final url = Uri.parse('https://api.twilio.com/2010-04-01/Accounts/$TWILIO_SID/Messages.json');
-  //
-  //   try {
-  //     debugPrint('[Twilio] Sending POST request to $url');
-  //     final response = await http.post(
-  //       url,
-  //       headers: {
-  //         'Authorization': 'Basic ${base64Encode(utf8.encode('$TWILIO_SID:$TWILIO_AUTH_TOKEN'))}',
-  //         'Content-Type': 'application/x-www-form-urlencoded',
-  //       },
-  //       body: {
-  //         'From': TWILIO_FROM_NUMBER,
-  //         'To': to,
-  //         'Body': body,
-  //       },
-  //     );
-  //
-  //     debugPrint('[Twilio] Response Status: ${response.statusCode}');
-  //     if (response.statusCode != 201) {
-  //       debugPrint('[Twilio] Error Body: ${response.body}');
-  //     } else {
-  //       debugPrint('[Twilio] SUCCESS: SMS sent to $to');
-  //     }
-  //   } catch (e) {
-  //     debugPrint('[Twilio] CRITICAL EXCEPTION: $e');
-  //   }
-  // }
-
-  static Future<void> _sendEmail({
+  static Future<bool> _sendEmail({
     required String to,
     required String contactName,
     required String senderName,
@@ -181,10 +209,11 @@ class EmergencyNotificationService {
   }) async {
     final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
     debugPrint('[SendGrid] Sending Email to: $to');
-    
+
     String imagesHtml = '';
     if (imageUrls != null && imageUrls.isNotEmpty) {
-      imagesHtml = '<p><strong>Photos:</strong></p><div style="display: flex; flex-wrap: wrap; gap: 10px;">';
+      imagesHtml =
+          '<p><strong>Photos:</strong></p><div style="display: flex; flex-wrap: wrap; gap: 10px;">';
       for (int i = 0; i < imageUrls.length; i++) {
         final imageUrl = imageUrls[i];
         imagesHtml += '''
@@ -240,8 +269,10 @@ class EmergencyNotificationService {
         body: jsonEncode({
           'personalizations': [
             {
-              'to': [{'email': to}]
-            }
+              'to': [
+                {'email': to},
+              ],
+            },
           ],
           'from': {'email': SENDGRID_FROM_EMAIL},
           'subject': 'EMERGENCY ALERT: $senderName - $incidentType',
@@ -249,19 +280,21 @@ class EmergencyNotificationService {
             {
               'type': 'text/html',
               'value': htmlContent,
-            }
-          ]
+            },
+          ],
         }),
       );
 
       debugPrint('[SendGrid] Response Status: ${response.statusCode}');
       if (response.statusCode != 202) {
         debugPrint('[SendGrid] Error Body: ${response.body}');
-      } else {
-        debugPrint('[SendGrid] SUCCESS: Email sent to $to');
+        return false;
       }
+      debugPrint('[SendGrid] SUCCESS: Email sent to $to');
+      return true;
     } catch (e) {
       debugPrint('[SendGrid] CRITICAL EXCEPTION: $e');
+      return false;
     }
   }
 }

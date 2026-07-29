@@ -28,7 +28,9 @@ const _kEmergencyDeclarerLabel = 'Emergency Declarer';
 const _kParticipantLabel = 'Participant';
 
 /// Guest live chat — no Auth0. Opens from shared session invite link.
-/// When [prefillName] is in the invite URL, that name is used in chat.
+///
+/// Identity always comes from the invite token (contact name packed when the
+/// SMS/email was sent). Guests are never asked to type a name.
 class EmergencyGuestChatPage extends HookConsumerWidget {
   const EmergencyGuestChatPage({
     super.key,
@@ -45,7 +47,6 @@ class EmergencyGuestChatPage extends HookConsumerWidget {
         EmergencyGuestChatRepository(ref.watch(guestSupabaseClientProvider));
     final guestId = useState<String?>(null);
     final displayName = useState<String?>(null);
-    final nameController = useTextEditingController();
     final messageController = useTextEditingController();
     final messages = useState<List<EmergencyChatMessage>>([]);
     final incidentType = useState('Emergency');
@@ -65,6 +66,8 @@ class EmergencyGuestChatPage extends HookConsumerWidget {
     final isSending = useState(false);
     final chatReady = useState(false);
     final resolvedSessionId = useState(sessionId);
+    /// When invite token has no name, invitee taps their name from this list.
+    final pendingInviteeChoices = useState<List<String>>(const []);
 
     Future<void> refreshMessages() async {
       final list = await repo.fetchMessages(resolvedSessionId.value);
@@ -89,49 +92,56 @@ class EmergencyGuestChatPage extends HookConsumerWidget {
     useEffect(
       () {
         var cancelled = false;
-        Timer? poll;
+
+        Future<void> finishJoin(String sid, String name) async {
+          inviteLinkName.value = name;
+          displayName.value = name;
+          pendingInviteeChoices.value = const [];
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('emergency_guest_name_$sid', name);
+
+          await refreshMessages();
+          if (cancelled) return;
+
+          guestId.value = resolveEmergencyGuestIdFromHistory(
+            messages: messages.value,
+            inviteName: name,
+          );
+          isLoading.value = false;
+          chatReady.value = true;
+        }
 
         Future<void> bootstrap() async {
+          // Merge GoRouter props + browser URL (prefer payload that has a name).
+          final fromUrl = resolveGuestInviteFromUris([Uri.base]);
           var sid = sessionId.trim();
           var nameFromLink = prefillName?.trim();
-
-          // Flutter web: GoRouter sometimes misses query on cold start.
           if (sid.isEmpty) {
-            final invite = resolveGuestInviteFromUris([Uri.base]);
-            sid = invite?.sessionId.trim() ?? '';
-            nameFromLink ??= invite?.name?.trim();
+            sid = fromUrl?.sessionId.trim() ?? '';
           }
+          if (nameFromLink == null || nameFromLink.isEmpty) {
+            nameFromLink = fromUrl?.name?.trim();
+          }
+          final urlSid = fromUrl?.sessionId.trim() ?? '';
+          final urlName = fromUrl?.name?.trim();
+          if (urlSid.isNotEmpty && (sid.isEmpty || urlSid == sid)) {
+            sid = urlSid;
+          }
+          if (urlName != null && urlName.isNotEmpty) {
+            nameFromLink = urlName;
+          }
+
           resolvedSessionId.value = sid;
+          debugPrint(
+            '[GuestChat] bootstrap sid=$sid nameFromLink=$nameFromLink '
+            'prefill=$prefillName fromUrl=$fromUrl Uri.base=${Uri.base}',
+          );
 
           if (sid.isEmpty) {
-            debugPrint(
-              '[GuestChat] Missing session. Uri.base=${Uri.base}',
-            );
             loadError.value = 'This invite link is invalid.';
             isLoading.value = false;
             return;
-          }
-
-          final prefs = await SharedPreferences.getInstance();
-          final savedName = prefs.getString('emergency_guest_name_$sid');
-          final resolvedName = (nameFromLink != null && nameFromLink.isNotEmpty)
-              ? nameFromLink
-              : (savedName != null && savedName.trim().isNotEmpty
-                  ? savedName.trim()
-                  : null);
-          if (nameFromLink != null && nameFromLink.isNotEmpty) {
-            inviteLinkName.value = nameFromLink;
-          }
-
-          // Guest id comes from session message history when this invitee
-          // already posted; otherwise a new id is used for the first send.
-          // "You" in the UI is decided by invite/display name, not local storage.
-          if (resolvedName != null) {
-            displayName.value = resolvedName;
-            nameController.text = resolvedName;
-            if (nameFromLink != null && nameFromLink.isNotEmpty) {
-              await prefs.setString('emergency_guest_name_$sid', resolvedName);
-            }
           }
 
           final info = await repo.fetchChatInfo(sid);
@@ -155,67 +165,97 @@ class EmergencyGuestChatPage extends HookConsumerWidget {
           ownerName.value = info.ownerName;
           ownerUserId.value = info.ownerUserId;
           invitedContacts.value = info.invitedContacts;
-          await refreshMessages();
-          if (cancelled) return;
 
-          final identityName = displayName.value ?? nameFromLink;
-          guestId.value = resolveEmergencyGuestIdFromHistory(
-            messages: messages.value,
-            inviteName: identityName,
-          );
-          isLoading.value = false;
-          chatReady.value = displayName.value != null;
-
-          // Refresh messages and invited members (e.g. new temporary contacts).
-          var pollInFlight = false;
-          poll = Timer.periodic(const Duration(seconds: 3), (_) async {
-            if (displayName.value == null || cancelled || pollInFlight) return;
-            pollInFlight = true;
-            try {
-              final sid = resolvedSessionId.value;
-              await refreshChatInfo(sid);
-              if (cancelled) return;
-              await refreshMessages();
-              if (cancelled) return;
-              // Keep sender id aligned with history (e.g. after posting elsewhere).
-              guestId.value = resolveEmergencyGuestIdFromHistory(
-                messages: messages.value,
-                inviteName: displayName.value ?? inviteLinkName.value,
-                fallbackGuestId: guestId.value,
-              );
-            } finally {
-              pollInFlight = false;
+          if (nameFromLink == null || nameFromLink.isEmpty) {
+            final prefs = await SharedPreferences.getInstance();
+            final saved = prefs.getString('emergency_guest_name_$sid')?.trim();
+            if (saved != null && saved.isNotEmpty) {
+              nameFromLink = saved;
             }
-          });
+          }
+
+          if (nameFromLink == null || nameFromLink.isEmpty) {
+            final invitedNames = info.invitedContacts
+                .map((c) => c.name.trim())
+                .where((n) => n.isNotEmpty)
+                .toSet()
+                .toList();
+            if (invitedNames.length == 1) {
+              nameFromLink = invitedNames.first;
+            } else if (invitedNames.isNotEmpty) {
+              pendingInviteeChoices.value = invitedNames;
+              isLoading.value = false;
+              return;
+            } else {
+              loadError.value =
+                  'This invite link is missing your name. '
+                  'Please open the personalized link from your SMS or email invitation.';
+              isLoading.value = false;
+              return;
+            }
+          }
+
+          await finishJoin(sid, nameFromLink);
         }
 
         bootstrap();
         return () {
           cancelled = true;
-          poll?.cancel();
         };
       },
       [sessionId, prefillName],
     );
 
-    Future<void> confirmName() async {
-      final name = nameController.text.trim();
-      if (name.isEmpty) return;
+    // Poll messages/members once the guest has joined chat.
+    useEffect(
+      () {
+        if (!chatReady.value) return null;
+        final sid = resolvedSessionId.value;
+        if (sid.trim().isEmpty) return null;
+        var cancelled = false;
+        var pollInFlight = false;
+        final poll = Timer.periodic(const Duration(seconds: 3), (_) async {
+          if (displayName.value == null || cancelled || pollInFlight) return;
+          pollInFlight = true;
+          try {
+            await refreshChatInfo(sid);
+            if (cancelled) return;
+            await refreshMessages();
+            if (cancelled) return;
+            guestId.value = resolveEmergencyGuestIdFromHistory(
+              messages: messages.value,
+              inviteName: displayName.value ?? inviteLinkName.value,
+              fallbackGuestId: guestId.value,
+            );
+          } finally {
+            pollInFlight = false;
+          }
+        });
+        return () {
+          cancelled = true;
+          poll.cancel();
+        };
+      },
+      [chatReady.value, resolvedSessionId.value],
+    );
+
+    Future<void> selectInviteeName(String name) async {
+      final sid = resolvedSessionId.value.trim();
+      final trimmed = name.trim();
+      if (sid.isEmpty || trimmed.isEmpty) return;
+      isLoading.value = true;
+      pendingInviteeChoices.value = const [];
+      inviteLinkName.value = trimmed;
+      displayName.value = trimmed;
       final prefs = await SharedPreferences.getInstance();
-      final sid = resolvedSessionId.value;
-      await prefs.setString(
-        'emergency_guest_name_$sid',
-        name,
-      );
-      displayName.value = name;
-      chatReady.value = true;
-      await refreshChatInfo(sid);
+      await prefs.setString('emergency_guest_name_$sid', trimmed);
       await refreshMessages();
       guestId.value = resolveEmergencyGuestIdFromHistory(
         messages: messages.value,
-        inviteName: name,
-        fallbackGuestId: guestId.value,
+        inviteName: trimmed,
       );
+      isLoading.value = false;
+      chatReady.value = true;
     }
 
     Future<void> send() async {
@@ -265,30 +305,36 @@ class EmergencyGuestChatPage extends HookConsumerWidget {
                   ? const Center(child: CircularProgressIndicator())
                   : loadError.value != null
                       ? _ErrorPanel(message: loadError.value!)
-                      : !chatReady.value
-                          ? _NameGate(
-                              controller: nameController,
-                              onContinue: confirmName,
+                      : pendingInviteeChoices.value.isNotEmpty
+                          ? _InviteePicker(
+                              names: pendingInviteeChoices.value,
+                              onSelect: selectInviteeName,
                             )
-                          : ValueListenableBuilder<List<GuestInvitedContact>>(
-                          valueListenable: invitedContacts,
-                          builder: (context, invited, _) {
-                            return _GuestChatShell(
-                              incidentType: incidentType.value,
-                              ownerName: ownerName.value,
-                              ownerUserId: ownerUserId.value,
-                              invitedContacts: invited,
-                              invitedContactsListenable: invitedContacts,
-                              guestSenderId: 'guest:${guestId.value}',
-                              guestDisplayName: displayName.value ?? '',
-                              inviteLinkName: inviteLinkName.value,
-                              messages: messages.value,
-                              messageController: messageController,
-                              isSending: isSending.value,
-                              onSend: send,
-                            );
-                          },
-                        ),
+                          : !chatReady.value
+                              ? const _ErrorPanel(
+                                  message:
+                                      'This invite link is missing your name. '
+                                      'Please open the personalized link from your SMS or email invitation.',
+                                )
+                              : ValueListenableBuilder<List<GuestInvitedContact>>(
+                                  valueListenable: invitedContacts,
+                                  builder: (context, invited, _) {
+                                    return _GuestChatShell(
+                                      incidentType: incidentType.value,
+                                      ownerName: ownerName.value,
+                                      ownerUserId: ownerUserId.value,
+                                      invitedContacts: invited,
+                                      invitedContactsListenable: invitedContacts,
+                                      guestSenderId: 'guest:${guestId.value}',
+                                      guestDisplayName: displayName.value ?? '',
+                                      inviteLinkName: inviteLinkName.value,
+                                      messages: messages.value,
+                                      messageController: messageController,
+                                      isSending: isSending.value,
+                                      onSend: send,
+                                    );
+                                  },
+                                ),
             ),
           ),
         ),
@@ -623,14 +669,15 @@ class _ErrorPanel extends StatelessWidget {
   }
 }
 
-class _NameGate extends StatelessWidget {
-  const _NameGate({
-    required this.controller,
-    required this.onContinue,
+/// Pick from invited names when the link token has no embedded name.
+class _InviteePicker extends StatelessWidget {
+  const _InviteePicker({
+    required this.names,
+    required this.onSelect,
   });
 
-  final TextEditingController controller;
-  final VoidCallback onContinue;
+  final List<String> names;
+  final Future<void> Function(String name) onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -642,48 +689,38 @@ class _NameGate extends StatelessWidget {
         border: Border.all(color: _kBorder),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.shield, color: _kAccent, size: 40),
+          const Icon(Icons.group_outlined, color: _kAccent, size: 40),
           const SizedBox(height: 16),
           Text(
-            'Join emergency live chat',
+            'Who are you?',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
-            'Enter your name so others know who is messaging. No account needed.',
+            'Select your name from the invited contacts to join the live chat.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: _kMuted,
                 ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
-          TextField(
-            controller: controller,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: 'Your name',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+          const SizedBox(height: 20),
+          for (final name in names) ...[
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: _kAccent,
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
+              onPressed: () => onSelect(name),
+              child: Text(name),
             ),
-            onSubmitted: (_) => onContinue(),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _kAccent,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            onPressed: onContinue,
-            child: const Text('Join chat'),
-          ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );

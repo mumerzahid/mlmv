@@ -20,13 +20,28 @@ const getAppWebOrigin = () => {
     getConfig('app.web_origin') ||
     process.env.APP_WEB_ORIGIN ||
     'https://app.mylifemyvoice.org.nz';
-  return origin.replace(/\/+$/, '');
+  const trimmed = origin.replace(/\/+$/, '').trim();
+  if (trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('http://')) {
+    return `https://${trimmed.slice('http://'.length)}`;
+  }
+  return `https://${trimmed}`;
+};
+
+const ensureHttpsUrl = (url) => {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return trimmed;
+  if (trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('http://')) {
+    return `https://${trimmed.slice('http://'.length)}`;
+  }
+  return `https://${trimmed}`;
 };
 
 const liveChatInviteJoinUrl = (sessionId, contactName) => {
   const base = `${getAppWebOrigin()}/emergency/guest`;
   const token = encodeGuestInviteToken(sessionId, contactName);
-  return `${base}?invite=${encodeURIComponent(token)}`;
+  return ensureHttpsUrl(`${base}?invite=${encodeURIComponent(token)}`);
 };
 
 /** Opaque invite token — must match Flutter emergency_guest_invite_token.dart */
@@ -47,6 +62,35 @@ function encodeGuestInviteToken(sessionId, contactName) {
   if (name) payload.n = name;
   const jsonBytes = Buffer.from(JSON.stringify(payload), 'utf8');
   return xorBytes(jsonBytes).toString('hex');
+}
+
+function dedupeEmergencyContacts(contacts) {
+  const seen = new Set();
+  const result = [];
+  for (const contact of contacts) {
+    if (!contact || typeof contact !== 'object') continue;
+    const email = String(contact.email || '').replace(/\s+/g, '').toLowerCase();
+    const phone = String(contact.phone || '').replace(/\D/g, '');
+    const name = String(contact.name || '').trim();
+    const key = email || `${name}|${phone}`;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(contact);
+  }
+  return result;
+}
+
+function formatPhoneForTwilio(phone) {
+  const trimmed = String(phone || '').trim();
+  if (!trimmed) return trimmed;
+  if (trimmed.startsWith('+')) return trimmed;
+
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('64')) return `+${digits}`;
+  if (digits.startsWith('0') && digits.length >= 9) {
+    return `+64${digits.slice(1)}`;
+  }
+  return trimmed;
 }
 
 // Initialize SendGrid
@@ -205,17 +249,22 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
       return res.status(404).send('Plan not found');
     }
 
-    const contacts = plan.contacts || [];
-    if (contacts.length === 0) {
-      return res.status(200).send('No contacts to notify');
-    }
+    const planContacts = dedupeEmergencyContacts(plan.contacts || []);
 
     // 2. Fetch Session info (for context)
     const { data: session } = await supabase
       .from('emergency_sessions')
-      .select('incident_type, send_sms, send_email')
+      .select('incident_type, send_sms, send_email, temporary_contacts')
       .eq('id', emergency_id)
       .maybeSingle();
+
+    const allContacts = dedupeEmergencyContacts([
+      ...planContacts,
+      ...(Array.isArray(session?.temporary_contacts) ? session.temporary_contacts : []),
+    ]);
+    if (allContacts.length === 0) {
+      return res.status(200).send('No contacts to notify');
+    }
 
     const incidentType = session ? session.incident_type : 'Unknown Emergency';
     const sendSms = session?.send_sms !== false;
@@ -241,36 +290,34 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     // 4. Send Notifications
     const notificationPromises = [];
 
-    // TODO: Re-enable Twilio SMS sending when ready.
     // Twilio Config
-    // const twilioSid = getConfig('twilio.sid');
-    // const twilioToken = getConfig('twilio.token');
-    // const twilioFrom = getConfig('twilio.from');
-    // const twilioClient = (twilioSid && twilioToken) ? twilio(twilioSid, twilioToken) : null;
+    const twilioSid = getConfig('twilio.sid');
+    const twilioToken = getConfig('twilio.token');
+    const twilioFrom = getConfig('twilio.from');
+    const twilioClient = (twilioSid && twilioToken) ? twilio(twilioSid, twilioToken) : null;
 
-    for (const contact of contacts) {
+    for (const contact of allContacts) {
       const liveChatUrl = hasLiveChat
         ? liveChatInviteJoinUrl(emergency_id, contact.name)
         : null;
 
-      // TODO: Re-enable Twilio SMS sending when ready.
       // Send SMS
-      // if (sendSms && twilioClient && contact.phone) {
-      //   let smsBody = `Hi ${contact.name || 'there'},\nEMERGENCY ALERT from ${senderName}!\nIncident: ${incidentType}`;
-      //   if (message) smsBody += `\nUpdate: ${message}`;
-      //   smsBody += `\n\nTRACK LIVE: ${trackingUrl}`;
-      //   if (liveChatUrl) {
-      //     smsBody += `\n\nJOIN LIVE CHAT: ${liveChatUrl}`;
-      //   }
-      //   notificationPromises.push(
-      //     twilioClient.messages.create({
-      //       body: smsBody,
-      //       from: twilioFrom,
-      //       to: contact.phone
-      //     }).catch(err => console.error(`SMS failed for ${contact.phone}:`, err))
-      //   );
-      // }
-      console.log(`SMS disabled temporarily (Twilio send commented out) for ${contact.phone || contact.name}`);
+      const smsTo = formatPhoneForTwilio(contact.phone);
+      if (sendSms && twilioClient && smsTo) {
+        let smsBody = `EMERGENCY ALERT from ${senderName}!\nIncident: ${incidentType}`;
+        if (message) smsBody += `\nUpdate: ${message}`;
+        smsBody += `\n\nTRACK LIVE: ${ensureHttpsUrl(trackingUrl)}`;
+        if (liveChatUrl) {
+          smsBody += `\n\nJOIN LIVE CHAT: ${ensureHttpsUrl(liveChatUrl)}`;
+        }
+        notificationPromises.push(
+          twilioClient.messages.create({
+            body: smsBody,
+            from: twilioFrom,
+            to: smsTo
+          }).catch(err => console.error(`SMS failed for ${smsTo}:`, err))
+        );
+      }
 
       // Send Email
       const sgFrom = getConfig('sendgrid.from');
@@ -326,7 +373,7 @@ exports.sendEmergencyNotification = functions.https.onRequest(async (req, res) =
     }
 
     await Promise.all(notificationPromises);
-    console.log(`Successfully processed emergency log ${record.id} for ${contacts.length} contacts.`);
+    console.log(`Successfully processed emergency log ${record.id} for ${allContacts.length} contacts.`);
     return res.status(200).send('OK');
 
   } catch (error) {

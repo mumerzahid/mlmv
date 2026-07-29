@@ -4,6 +4,7 @@ import 'package:peer_support_mlmv/pages/emergency/model/emergency_plan.dart';
 import 'package:peer_support_mlmv/pages/emergency/model/history_log_entry.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_file_upload.dart';
 import 'package:peer_support_mlmv/pages/emergency/repository/emergency_history_repository.dart';
+import 'package:peer_support_mlmv/pages/emergency/util/emergency_live_chat_contacts.dart';
 import 'package:peer_support_mlmv/state/media_service.dart';
 import 'package:peer_support_mlmv/util/debug_log_full.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -434,6 +435,129 @@ class EmergencyHistoryRepositoryImpl implements EmergencyHistoryRepository {
   }
 
   @override
+  Future<List<EmergencyAlertReceipt>> fetchAlertReceipts(
+    String sessionId,
+  ) async {
+    final client = supabaseClient;
+    if (client == null) return const [];
+
+    try {
+      final row = await client
+          .from('emergency_sessions')
+          .select('alert_notified_contacts')
+          .eq('id', sessionId)
+          .maybeSingle();
+      if (row == null) return const [];
+      return _parseAlertReceipts(row['alert_notified_contacts']);
+    } catch (e) {
+      debugPrint('Error fetching alert receipts: $e');
+      return const [];
+    }
+  }
+
+  @override
+  Future<bool> fetchSessionTrackingEnabled(String sessionId) async {
+    final client = supabaseClient;
+    if (client == null) return false;
+
+    try {
+      final row = await client
+          .from('emergency_sessions')
+          .select('is_tracking_enabled')
+          .eq('id', sessionId)
+          .maybeSingle();
+      return row?['is_tracking_enabled'] as bool? ?? false;
+    } catch (e) {
+      debugPrint('Error fetching session tracking flag: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<EmergencyAlertDispatch> prepareEmergencyAlertDispatch({
+    required String sessionId,
+    required List<EmergencyContact> alertContacts,
+    required List<EmergencyContact> liveChatContacts,
+    required bool liveChatEnabled,
+    required bool liveLocationEnabled,
+    bool previousLiveLocationEnabled = false,
+  }) async {
+    final client = supabaseClient;
+    if (client == null) {
+      return const EmergencyAlertDispatch(recipientPlans: []);
+    }
+
+    final previous = await fetchAlertReceipts(sessionId);
+    final dispatch = planEmergencyAlertDispatch(
+      alertContacts: alertContacts,
+      previousReceipts: previous,
+      liveChatContacts: liveChatContacts,
+      liveChatEnabled: liveChatEnabled,
+      liveLocationEnabled: liveLocationEnabled,
+      previousLiveLocationEnabled: previousLiveLocationEnabled,
+    );
+
+    debugPrint(
+      '[AlertDedupe] session=$sessionId '
+      'previousReceipts=${previous.length} '
+      'recipients=${dispatch.recipientPlans.length} '
+      'chatLinks=${dispatch.liveChatRecipients.length} '
+      'tracking=${dispatch.showTrackingUrl} '
+      'prevTracking=$previousLiveLocationEnabled '
+      'nowTracking=$liveLocationEnabled',
+    );
+
+    if (dispatch.isEmpty) return dispatch;
+
+    return dispatch;
+  }
+
+  @override
+  Future<void> persistAlertReceiptsAfterDispatch({
+    required String sessionId,
+    required EmergencyAlertDispatch dispatch,
+    required bool liveLocationEnabled,
+  }) async {
+    final client = supabaseClient;
+    if (client == null || dispatch.isEmpty) return;
+
+    final previous = await fetchAlertReceipts(sessionId);
+    final merged = mergeAlertReceiptsAfterDispatch(
+      previousReceipts: previous,
+      dispatch: dispatch,
+      liveLocationEnabled: liveLocationEnabled,
+    );
+
+    try {
+      final updated = await client
+          .from('emergency_sessions')
+          .update({
+            'alert_notified_contacts':
+                merged.map((receipt) => receipt.toJson()).toList(),
+          })
+          .eq('id', sessionId)
+          .select('alert_notified_contacts')
+          .maybeSingle();
+
+      if (updated == null) {
+        debugPrint(
+          '[AlertDedupe] FAILED to persist alert receipts for '
+          '$sessionId (no row returned). Check migration + RLS.',
+        );
+      } else {
+        debugPrint(
+          '[AlertDedupe] Persisted ${_parseAlertReceipts(updated['alert_notified_contacts']).length} receipt(s)',
+        );
+      }
+    } catch (e) {
+      debugPrint(
+        '[AlertDedupe] Error persisting alert receipts: $e. '
+        'Run migration 20250728120000 if the column is missing.',
+      );
+    }
+  }
+
+  @override
   Future<List<MediaItem>> fetchSessionAttachmentMedia(String sessionId) async {
     final client = supabaseClient;
     if (client == null) return [];
@@ -507,6 +631,23 @@ List<EmergencyContact> _parseTemporaryContacts(dynamic raw) {
       .whereType<Map>()
       .map((contact) => EmergencyContact.fromJson(contact.cast<String, dynamic>()))
       .toList();
+}
+
+List<EmergencyAlertReceipt> _parseAlertReceipts(dynamic raw) {
+  if (raw is! List) return const [];
+
+  final result = <EmergencyAlertReceipt>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    try {
+      result.add(
+        EmergencyAlertReceipt.fromJson(item.cast<String, dynamic>()),
+      );
+    } catch (e) {
+      debugPrint('Error parsing alert receipt: $e');
+    }
+  }
+  return result;
 }
 
 List<Map<String, String>> _parseLiveChatInvitedContacts(dynamic raw) {

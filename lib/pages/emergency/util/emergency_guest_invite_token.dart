@@ -121,16 +121,45 @@ GuestInvitePayload? resolveGuestInviteFromQuery(Map<String, String> query) {
   );
 }
 
+/// Query params from [uri], including `?` inside a hash fragment when present.
+Map<String, String> queryParametersIncludingFragment(Uri uri) {
+  final merged = <String, String>{...uri.queryParameters};
+  final fragment = uri.fragment;
+  if (fragment.isEmpty) return merged;
+
+  final qIndex = fragment.indexOf('?');
+  if (qIndex < 0 || qIndex >= fragment.length - 1) return merged;
+  merged.addAll(Uri.splitQueryString(fragment.substring(qIndex + 1)));
+  return merged;
+}
+
 /// Merges GoRouter + browser URI query (Flutter web often needs Uri.base).
+/// Prefers a payload that includes the invitee name when multiple sources differ.
 GuestInvitePayload? resolveGuestInviteFromUris(Iterable<Uri> uris) {
-  final merged = <String, String>{};
+  GuestInvitePayload? best;
   for (final uri in uris) {
-    merged.addAll(uri.queryParameters);
+    final invite =
+        resolveGuestInviteFromQuery(queryParametersIncludingFragment(uri));
+    debugPrint('[GuestInvite] from $uri => $invite');
+    if (invite == null) continue;
+    if (best == null) {
+      best = invite;
+      continue;
+    }
+    final bestHasName = best.name?.trim().isNotEmpty == true;
+    final inviteHasName = invite.name?.trim().isNotEmpty == true;
+    if (!bestHasName && inviteHasName) {
+      best = invite;
+    } else if (best.sessionId.trim().isEmpty &&
+        invite.sessionId.trim().isNotEmpty) {
+      best = invite;
+    } else if (bestHasName &&
+        inviteHasName &&
+        best.sessionId.trim().isEmpty &&
+        invite.sessionId.trim().isNotEmpty) {
+      best = invite;
+    }
   }
-  final invite = resolveGuestInviteFromQuery(merged);
-  debugPrint(
-    '[GuestInvite] resolve from ${uris.map((u) => u.toString()).join(' | ')} '
-    '=> $invite',
-  );
-  return invite;
+  debugPrint('[GuestInvite] resolved => $best');
+  return best;
 }
